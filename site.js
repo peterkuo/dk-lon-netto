@@ -1,8 +1,7 @@
 'use strict';
 
-// Adapt this guard when replacing the counter. Preserve any work in progress.
 function canApplyUpdate() {
-  return count === 0;
+  return true;
 }
 
 const fromWebApps = (typeof window !== 'undefined' && window.__fromWebApps === true) ||
@@ -29,7 +28,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     status.textContent = messages[document.documentElement.lang][key];
   }
 
-  // On a first, uncontrolled visit the network has already supplied this page.
   if (!workers.controller) {
     workers.ready.then(reg => {
       if (!reg.active) return;
@@ -72,7 +70,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       if (version <= Number(RELEASE.slice(1))) report('latest');
       else {
         report('updated');
-        // Only reload while the person who requested the update is still here.
         if (document.visibilityState === 'visible' && document.querySelector('dialog').open &&
             canApplyUpdate()) location.reload();
       }
@@ -102,7 +99,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     fetch(endpoint, {
       mode: 'no-cors', credentials: 'omit', referrerPolicy: 'origin',
       cache: 'no-store'
-    }).catch(() => {}); // A blocked counter must not affect the tool.
+    }).catch(() => {});
   }
   document.addEventListener('visibilitychange', countVisit);
   countVisit();

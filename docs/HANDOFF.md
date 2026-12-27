@@ -1,41 +1,50 @@
 # dk-lon-netto 接手紀錄
 
-## 施工前查核與適用條件
+## 專案定位與地區標記
+- **產品名稱**：DK Net Salary & Tax Calc（中文：丹麥 AM-bidrag 與實領薪資 / 丹麥文：DK Nettoløn & Skat）
+- **Slug / Repo**：`dk-lon-netto` / `peterkuo/dk-lon-netto`（**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**）
+- **地區分類**：**(A) 類硬法規／硬格式地區限定 App**，ISO 3166-1 alpha-2 地區代碼：**`DK`**（`<html data-region="DK">`，公開清單標記 `data-region="DK"`）。
+- **語系政策**：Beta 期產品內文 UI 提供 `da` + `en`（其餘首選語系依規定回退 `en`）；`#language` 依 R127 收折進「？」彈窗頂端，維持頂列單行 `≤ 56px`；`tools/directory-names.json` 已填齊全 18 語系簡短名稱並註明丹麥適用地區（轉正式版摘 `Beta` 前須補齊 18 語 UI 與 `PERSONA-QA.md` 黑盒驗收）。
+- **目前版本**：`v001 · Beta`（`version.js` 為 `v001`，頁首低調純文字顯示 `v001 · Beta by TaiOne`）。
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+## 核心功能與雙導流規範
+- **丹麥 2025–2026 薪資精算引擎（`calc.js`）**：
+  - 全程以整數 øre（`1 kr. = 100 øre`）運算，確保 `gross === net + atp + pension + totalTax` 零尾差守恆。
+  - **2026 個人稅改新制（預設）**：`8%` AM-bidrag（於 ATP 與自提退休金後扣除，含未滿 18 歲免 AM 開關）、`ATP`（99 / 66 / 33 / 0 kr./md.）、`Bundskat`（12.01%）、可調式 `Kommuneskat`（預設全國平均 25.05% 與哥本哈根 / 奧胡斯 / 歐登塞快選）、選配 `Kirkeskat`、`Personfradrag`（54,100 kr.）、`Beskæftigelsesfradrag`（12.75%，上限 63,300 kr.）、`Jobfradrag`（4.5% 超出 235,200 kr.，上限 3,100 kr.），以及新制三級距：`Mellemskat`（7.5% > 641,200 kr.）、`Topskat`（7.5% > 777,900 kr.）、`Toptopskat`（5.0% > 2,592,700 kr.）。
+  - **2025 舊制對照**：`Personfradrag` 51,600 kr.、`Beskæftigelsesfradrag` 12.3% 上限 55,600 kr.、`Jobfradrag` 4.5% 超出 224,500 kr. 上限 2,900 kr.、單一 `Topskat` 15%（> 611,800 kr.）。
+  - **雙向與輸出**：支援「Brutto → Netto」與「Ønsket netto → Brutto（整數 øre 二分反推）」、月／年切換、UTF-8 BOM＋公式防護 CSV 匯出、`@media print` A4 薪資單直印與 4.2 秒可 Undo 之重設提示。
+- **法規常數 `LAW_META` 與免責三要素（R130）**：`calc.js` 導出 `LAW_META`（`region: 'DK'`, `taxYear: '2025-2026'`, `effectiveFrom: '2026-01-01'`, `reviewDue: '2027-01-01'`），以 `Date.UTC()` 比對跨年度提示條 `#lawReviewBanner`；結果區下方與「？」彈窗齊備免責三要素。
+- **雙導流按鈕（R110 / R053）**：`#moreApps` 僅置於「？」彈窗底部；`#share` 依純個人試算分流置於「？」彈窗頂端。
 
-## 預覽編號
+## 18 語系公開清單一句話簡介草稿（R040）
+- **en**: Calculate Danish net take-home pay with 8% AM-bidrag, ATP, Kommuneskat, Bundskat, and 2026 Mellemskat/Topskat tax reform rules offline.
+- **zh-TW**: 離線試算丹麥實領薪資與稅額，支援 8% AM-bidrag、ATP、地方稅與 2026 稅改新制級距。
+- **zh-CN**: 离线测算丹麦实领工资与税额，支持 8% AM-bidrag、ATP、地方税及 2026 税改新制级距。
+- **ja**: デンマークの8% AM-bidrag・ATP・地方税・2026年税制改正（中間/最高税率）対応の手取り給与計算ツール。
+- **ko**: 덴마크 8% AM-bidrag, ATP, 지방세 및 2026년 소득세 개편 구간을 반영한 실수령액 오프라인 계산기.
+- **es**: Calcula el salario neto en Dinamarca con AM-bidrag del 8%, ATP, impuesto municipal y la reforma fiscal 2026 sin conexión.
+- **pt**: Calcule o salário líquido na Dinamarca com AM-bidrag de 8%, ATP, imposto municipal e reforma fiscal de 2026 offline.
+- **fr**: Calculez votre salaire net au Danemark avec AM-bidrag 8 %, ATP, impôt communal et réforme fiscale 2026 hors ligne.
+- **de**: Berechnet das Netto-Gehalt in Dänemark mit 8 % AM-bidrag, ATP, Kommunalsteuer und der Steuerreform 2026 offline.
+- **it**: Calcola lo stipendio netto in Danimarca con AM-bidrag 8%, ATP, imposta comunale e riforma fiscale 2026 offline.
+- **ru**: Офлайн-калькулятор чистой зарплаты в Дании с учётом 8% AM-bidrag, ATP, коммунального налога и реформы 2026 года.
+- **tr**: Danimarka için %8 AM-bidrag, ATP, belediye vergisi ve 2026 vergi reformuyla net maaşı çevrimdışı hesaplayın.
+- **ar**: احسب صافي الراتب في الدنمارك مع خصم 8% AM-bidrag وATP وضريبة البلدية وإصلاح الضرائب 2026 دون إنترنت.
+- **hi**: डेनमार्क के लिए 8% AM-bidrag, ATP, स्थानीय कर और 2026 टैक्स सुधार के साथ शुद्ध वेतन की ऑफ़लाइन गणना करें।
+- **bn**: ডেনমার্কের ৮% AM-bidrag, ATP, স্থানীয় কর এবং ২০২৬ কর সংস্কারসহ নিট বেতন অফলাইনে হিসাব করুন।
+- **id**: Hitung gaji bersih di Denmark dengan AM-bidrag 8%, ATP, pajak daerah, dan reformasi pajak 2026 secara offline.
+- **vi**: Tính lương thực lĩnh tại Đan Mạch với 8% AM-bidrag, ATP, thuế địa phương và cải cách thuế 2026 ngoại tuyến.
+- **th**: คำนวณเงินเดือนสุทธิในเดนมาร์ก พร้อม AM-bidrag 8%, ATP, ภาษีท้องถิ่น และการปฏิรูปภาษี 2026 แบบออฟไลน์
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
-
-## 歷史版本
-
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
-
-## 正式站瀏覽統計
-
-- 使用 taione 的 GoatCounter，限定正式站 /dk-lon-netto/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 dk-lon-netto 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+## 本機驗收、評審團 2.1 與 GitHub 發布狀態
+- **獨立唯讀評審團 2.1 最終分數**：**94 / 100**（第 1 輪 86 分 → 修繕桌機首屏與手機雙 Hero／Grænser → 第 2 輪 91 分發現 `@media print` `[hidden]` 漏印 P1 → 修補後複驗 **94 / 100、零 P0 / 零 P1 放行**）。
+- **硬防線與雙端實測結果**：
+  - `node tools/icons.mjs`：PASS（產出 180/192/512 PNG 圖示）
+  - `node tools/prepare-preview.mjs`：PASS（`v001`，同步建置 `offline.html`）
+  - `node --test tools/verify.mjs`：20/20 PASS（`LAW_META`、`reviewDue` UTC 比對、2025/2026 丹麥薪資與反推零尾差、雙語與回退、18 語 `directory-names.json`、白名單與 SW 一致性）
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs C:\projects\webApp\dk-lon-netto --strict`：PASS（0 error, 0 warn）
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs dk-lon-netto`：PASS（8/8 gates）
+  - 無頭 Edge 實機截圖與版面指標：`desktop 1280×800` `shRatio=1`（`headerHeight=44`、`scrollWidth=1280`）；`mobile-calc 390×844` `shRatio=1.133`（`headerHeight=46.7`、`scrollWidth=390`）；`mobile-payslip 390×844` `shRatio=1.201`。
+- **待辦（GH 單線解耦）**：**待 GH 發布員統一建倉（`peterkuo/dk-lon-netto`，Public）、推送 `main`、啟用 GitHub Pages（`main` `/` 根目錄）與投遞 `directory-queue`（標註 `data-region="DK"`、`Beta` 標籤）**。
+- **預計 Pages 正式網址**：`https://peterkuo.github.io/dk-lon-netto/`
+- **Local 測試清單**：將透過 `catalog.mjs --add dk-lon-netto "DK Net Salary & Tax Calc"` 登記。
