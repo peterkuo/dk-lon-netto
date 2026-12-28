@@ -1,0 +1,2358 @@
+<!doctype html>
+<html lang="en" data-region="DK">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Denmark payroll &amp; net salary calculator: 8% AM-bidrag, ATP, Kommuneskat, Bundskat (12.01%), 2026 Mellemskat/Topskat/Toptopskat reform, Personfradrag &amp; Beskæftigelsesfradrag.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DK Net Salary &amp; Tax">
+  <meta property="og:description" content="Calculate Danish net salary (Nettoløn), 8% AM-bidrag, ATP, Kommuneskat, and 2026 tax reform brackets 100% offline.">
+  <title>DK Net Salary &amp; Tax</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #efede4;
+  --ink: #243028;
+  --muted: #556359;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #8a5612;
+  --warn-soft: #fbf1dc;
+  --line: #dad8cd;
+  --soft: #ebe8dd;
+  --radius: 13px;
+  --tap-min: 44px;
+  --top-gap: 10px;
+  font: 100%/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(8px, 1.2svh, 14px); }
+}
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 12px; }
+}
+
+* { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(10px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.title-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.region-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.beta-tag { font-weight: 500; }
+.byline { opacity: 0.85; }
+
+button, select, input, #offline {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+  padding: 7px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#help {
+  padding: 0 14px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+button:active { filter: brightness(0.92); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.review-banner {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid #e6cfa0;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.review-banner a { color: inherit; text-decoration: underline; }
+
+.mobile-hero-bar {
+  display: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mh-left {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  min-width: 0;
+}
+.mh-label { font-size: 0.74rem; color: var(--muted); font-weight: 600; }
+.mh-left strong { font-size: 1.32rem; line-height: 1.15; }
+.mh-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+
+.mobile-tabs {
+  display: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 12px;
+}
+
+.mobile-tabs button {
+  background: transparent;
+  min-height: var(--tap-min);
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 9px;
+}
+
+.mobile-tabs button[aria-selected="true"] {
+  background: var(--surface);
+  box-shadow: 0 1px 3px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.left-col, .right-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 9px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+}
+
+.seg-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.seg-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.seg-btn {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 8px;
+  min-height: var(--tap-min);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 56px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.stepper input[type="number"] {
+  text-align: center;
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preset-btn {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 5px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.kommune-row {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 6px;
+  align-items: stretch;
+}
+.kommune-presets .preset-btn {
+  flex: 1 1 auto;
+  font-size: 0.75rem;
+  padding: 4px 6px;
+}
+
+.toggle-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem;
+  gap: 6px;
+  align-items: center;
+}
+
+.check-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: start;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+}
+
+.check-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.check-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.check-ico .tick { opacity: 0.15; }
+.check-btn[aria-pressed="true"] .check-ico .tick { opacity: 1; }
+
+.adv-details {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.adv-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.adv-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+}
+.adv-body select {
+  width: 100%;
+  min-width: 0;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+/* Right Column: Hero + Payslip */
+.hero-card { gap: 7px; }
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hero-main {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#heroOutput {
+  font-size: clamp(1.8rem, 3.4vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.hero-unit {
+  font-size: 0.88rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.hero-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.hero-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+
+.pill-mini {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+.pill-accent { background: var(--accent-soft); color: var(--accent); }
+
+.share-bar {
+  display: flex;
+  height: 9px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-alt);
+  margin-top: 2px;
+}
+.bar-seg { height: 100%; transition: width 0.2s ease; }
+.seg-net { background: #2f5746; }
+.seg-tax { background: #8a5612; }
+.seg-am { background: #c59b4d; }
+.seg-deduct { background: #7f8d84; }
+
+.bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.bar-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+
+.payslip-card { gap: 6px; }
+.payslip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.card-subtitle { margin: 0; font-size: 0.94rem; font-weight: 700; }
+
+.payslip-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.payslip-table th, .payslip-table td {
+  padding: 2px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+}
+.payslip-table th {
+  font-size: 0.73rem;
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1.5px solid var(--ink);
+}
+.payslip-table .num { text-align: end; white-space: nowrap; }
+.payslip-table .sub-row td { color: var(--muted); font-weight: 600; background: #f8f6ef; }
+.payslip-table .net-row td {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--accent);
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 0;
+  padding-top: 6px;
+}
+
+.allowance-strip, .brackets-strip {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.strip-title { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+
+.allowance-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.al-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1px;
+  min-width: 0;
+}
+.al-cell span { font-size: 0.69rem; color: var(--muted); }
+.al-cell strong { font-size: 0.8rem; }
+
+.bracket-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.bracket-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: var(--bg);
+}
+.bracket-row strong {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bracket-row.is-hit {
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.action-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 7.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+  padding: 7px 12px;
+}
+
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); font-size: 0.8rem; }
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.print-header { display: none; }
+
+@media (max-width: 859px) {
+  .mobile-hero-bar { display: flex; }
+  main.tab-payslip .mobile-hero-bar { display: none; }
+  .mobile-tabs { display: grid; }
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .left-col:not(.is-active), .right-col:not(.is-active) { display: none; }
+}
+
+@media (max-width: 520px) {
+  .adv-body .seg-row-2 { grid-template-columns: minmax(0, 1fr); }
+  .kommune-row { grid-template-columns: minmax(0, 1fr); }
+  .kommune-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .allowance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .al-cell:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Help dialog & template rules */
+dialog {
+  color: inherit;
+  width: min(94vw, 31rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 0.98rem; }
+dialog p { margin-top: 0.25rem; font-size: 0.9rem; }
+
+.dialog-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block: 12px;
+  flex-wrap: wrap;
+}
+.lang-wrap { flex: 1 1 9rem; }
+#language { min-width: max(7.4rem, 112px); width: 100%; white-space: nowrap; }
+#share { flex: 1 1 8rem; font-weight: 600; }
+
+.help-section { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+footer { border-top: 1px solid var(--line); margin-top: 1.2rem; padding-top: 1rem; font-size: 0.9rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--accent); }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none }
+#update { width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); margin-top: 12px; }
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: 0.9rem; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; background: var(--soft); text-decoration: none; color: inherit; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#allVersions { width: 100%; margin-top: 4px; }
+
+#toast {
+  position: fixed;
+  inset: max(12px, env(safe-area-inset-top, 0px)) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none }
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+#undoBtn[hidden] { display: none; }
+#undoBtn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@page { size: A4; margin: 14mm 16mm; }
+@media print {
+  [hidden] { display: none !important; }
+  body { padding: 0; background: #fff; display: block; }
+  main { width: 100%; }
+  .topbar, .review-banner, .mobile-hero-bar, .mobile-tabs, .left-col, .action-row, dialog, #toast { display: none !important; }
+  .workspace { display: block; }
+  .right-col { display: block !important; }
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #243028;
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .print-header strong { font-size: 1.2rem; }
+  .print-header span { font-size: 0.86rem; color: #556359; }
+  .card { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; margin-bottom: 10px; }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">DK Net Salary &amp; Tax</strong>
+          <span class="region-badge" data-text="regionBadge" dir="ltr">DK</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="review-banner" role="status" hidden>
+      <span id="reviewBannerText"></span>
+      <span class="review-source" dir="ltr" data-text="reviewOfficialLink">skat.dk</span>
+    </div>
+
+    <div class="mobile-hero-bar" aria-live="polite">
+      <div class="mh-left">
+        <span id="mhLabel" class="mh-label">Estimated Net Salary</span>
+        <strong id="mhValue" class="num" dir="ltr">0 kr.</strong>
+      </div>
+      <div class="mh-right">
+        <span id="mhEffPill" class="pill-mini num" dir="ltr">Eff. 0%</span>
+        <span id="mhBracketPill" class="pill-mini pill-accent">Bundskat</span>
+      </div>
+    </div>
+
+    <nav class="mobile-tabs" role="tablist" aria-label="Views">
+      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculate</button>
+      <button id="tabPayslip" type="button" role="tab" aria-selected="false" aria-controls="panelPayslip" data-text="tabPayslip">Payslip &amp; Brackets</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="left-col is-active" aria-labelledby="tabCalc">
+        <div class="card controls-card">
+          <div class="seg-row-2">
+            <div class="field">
+              <span class="label" data-text="taxYearLabel">Tax Year</span>
+              <div class="seg-pair" role="group">
+                <button type="button" class="seg-btn" data-year="2026" aria-pressed="true" data-text="year2026">2026 Reform</button>
+                <button type="button" class="seg-btn" data-year="2025" aria-pressed="false" data-text="year2025">2025</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" data-text="periodLabel">Input Period</span>
+              <div class="seg-pair" role="group">
+                <button type="button" class="seg-btn" data-period="monthly" aria-pressed="true" data-text="periodMonthly">Monthly</button>
+                <button type="button" class="seg-btn" data-period="annual" aria-pressed="false" data-text="periodAnnual">Annual</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="dirLabel">Direction</span>
+            <div class="seg-pair" role="group">
+              <button type="button" class="seg-btn" data-dir="gross" aria-pressed="true" data-text="dirGross">Gross → Net</button>
+              <button type="button" class="seg-btn" data-dir="net" aria-pressed="false" data-text="dirNet">Target Net → Gross</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="amountInput" id="salaryLabel" class="label" data-text="salaryLabelGrossMonthly">Gross Monthly Salary (DKK)</label>
+              <button id="loadSampleBtn" type="button" class="link-btn" data-text="loadSampleBtn">Load Sample</button>
+            </div>
+            <div class="stepper">
+              <button id="amountDown" type="button" aria-label="-1,000 kr">−1k</button>
+              <input id="amountInput" size="1" type="number" inputmode="numeric" min="0" max="50000000" step="500" value="45000" dir="ltr">
+              <button id="amountUp" type="button" aria-label="+1,000 kr">+1k</button>
+            </div>
+            <div class="preset-row" role="group" aria-label="Salary presets">
+              <button type="button" class="preset-btn" data-preset="32000">32k</button>
+              <button type="button" class="preset-btn" data-preset="45000">45k</button>
+              <button type="button" class="preset-btn" data-preset="60000">60k</button>
+              <button type="button" class="preset-btn" data-preset="75000">75k</button>
+              <button type="button" class="preset-btn" data-preset="95000">95k</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="kommuneInput" class="label" data-text="kommuneLabel">Kommuneskat (%)</label>
+              <span id="kommuneHint" class="muted num" dir="ltr">25.05%</span>
+            </div>
+            <div class="kommune-row">
+              <input id="kommuneInput" size="1" type="number" inputmode="decimal" min="15" max="35" step="0.01" value="25.05" dir="ltr">
+              <div class="preset-row kommune-presets" role="group">
+                <button type="button" class="preset-btn" data-muni="avg" data-text="kommuneAvg">Avg 25.05%</button>
+                <button type="button" class="preset-btn" data-muni="kbh" data-text="kommuneKbh">Kbh 23.39%</button>
+                <button type="button" class="preset-btn" data-muni="aarhus" data-text="kommuneAarhus">Aarhus 24.52%</button>
+                <button type="button" class="preset-btn" data-muni="odense" data-text="kommuneOdense">Odense 25.50%</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <button id="kirkeToggle" type="button" class="check-btn" aria-pressed="false">
+              <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+              <span data-text="kirkeskatLabel">Include Kirkeskat (Church Tax)</span>
+            </button>
+            <input id="kirkeInput" size="1" type="number" inputmode="decimal" min="0" max="3" step="0.01" value="0.88" aria-label="Kirkeskat %" dir="ltr">
+          </div>
+
+          <details class="adv-details">
+            <summary data-text="advancedSummary">ATP, Pension &amp; Deductions (Optional)</summary>
+            <div class="adv-body">
+              <div class="field">
+                <label for="atpSelect" class="label" data-text="atpLabel">ATP Employee Share (kr./mo)</label>
+                <select id="atpSelect">
+                  <option value="99">99 kr./md. (≥ 117 hrs)</option>
+                  <option value="66">66 kr./md. (78–116 hrs)</option>
+                  <option value="33">33 kr./md. (39–77 hrs)</option>
+                  <option value="0">0 kr./md. (&lt; 39 hrs / exempt)</option>
+                </select>
+              </div>
+              <div class="seg-row-2">
+                <div class="field">
+                  <label for="pensionInput" class="label" data-text="pensionLabel">Employee Pension (% before AM)</label>
+                  <input id="pensionInput" size="1" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="0" dir="ltr">
+                </div>
+                <div class="field">
+                  <label for="extraDeductInput" class="label" data-text="extraDeductLabel">Extra Ligningsmæssige Fradrag (kr./mo)</label>
+                  <input id="extraDeductInput" size="1" type="number" inputmode="numeric" min="0" max="50000" step="100" value="0" dir="ltr">
+                </div>
+              </div>
+              <button id="amExemptBtn" type="button" class="check-btn" aria-pressed="false">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="amExemptLabel">Under 18 AM-bidrag exempt (2026 rule)</span>
+              </button>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="panelPayslip" class="right-col" aria-labelledby="tabPayslip">
+        <div class="print-header">
+          <strong id="printTitle">DK Net Salary &amp; Tax</strong>
+          <span id="printSub">Denmark Payroll Estimate · 2026 Skat Rules</span>
+        </div>
+
+        <article class="card hero-card" aria-live="polite">
+          <div class="hero-top">
+            <span id="heroLabel" class="label">Estimated Net Salary</span>
+            <span id="bracketPill" class="status-pill">Bundskat (12.01%)</span>
+          </div>
+          <div class="hero-main">
+            <output id="heroOutput" class="num" dir="ltr">0 kr.</output>
+            <span id="heroUnit" class="hero-unit">/ month</span>
+          </div>
+          <div class="hero-meta">
+            <span id="heroSub" class="muted num" dir="ltr"></span>
+            <div class="hero-pills">
+              <span id="effRatePill" class="pill-mini num" dir="ltr">Eff. tax 0%</span>
+              <span id="margRatePill" class="pill-mini num" dir="ltr">Marginal 0%</span>
+            </div>
+          </div>
+
+          <div class="share-bar" aria-hidden="true">
+            <div id="barNet" class="bar-seg seg-net"></div>
+            <div id="barTax" class="bar-seg seg-tax"></div>
+            <div id="barAm" class="bar-seg seg-am"></div>
+            <div id="barDeduct" class="bar-seg seg-deduct"></div>
+          </div>
+          <div class="bar-legend">
+            <span><i class="dot seg-net"></i><span data-text="segNet">Net Pay</span> <b id="pctNet" class="num" dir="ltr">0%</b></span>
+            <span><i class="dot seg-tax"></i><span data-text="segTax">Income Tax</span> <b id="pctTax" class="num" dir="ltr">0%</b></span>
+            <span><i class="dot seg-am"></i><span data-text="segAm">AM-bidrag (8%)</span> <b id="pctAm" class="num" dir="ltr">0%</b></span>
+            <span id="legDeduct"><i class="dot seg-deduct"></i><span data-text="segDeduct">ATP &amp; Pension</span> <b id="pctDeduct" class="num" dir="ltr">0%</b></span>
+          </div>
+        </article>
+
+        <article class="card payslip-card">
+          <div class="payslip-head">
+            <h2 class="card-subtitle" data-text="payslipTitle">Payslip Breakdown</h2>
+            <span id="yearBadge" class="pill-mini" dir="ltr">2026</span>
+          </div>
+          <table class="payslip-table">
+            <thead>
+              <tr>
+                <th data-text="colItem">Line Item</th>
+                <th class="num" data-text="colMonth">Monthly</th>
+                <th class="num" data-text="colYear">Annual</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td data-text="rowGross">Bruttoløn (Gross)</td><td id="mGross" class="num" dir="ltr">0</td><td id="aGross" class="num" dir="ltr">0</td></tr>
+              <tr><td data-text="rowAtp">− ATP-bidrag</td><td id="mAtp" class="num" dir="ltr">0</td><td id="aAtp" class="num" dir="ltr">0</td></tr>
+              <tr id="trPension" hidden><td data-text="rowPension">− Eget pensionsbidrag</td><td id="mPension" class="num" dir="ltr">0</td><td id="aPension" class="num" dir="ltr">0</td></tr>
+              <tr class="sub-row"><td data-text="rowAmBasis">= AM-grundlag</td><td id="mAmBasis" class="num" dir="ltr">0</td><td id="aAmBasis" class="num" dir="ltr">0</td></tr>
+              <tr><td data-text="rowAm">− AM-bidrag (8%)</td><td id="mAm" class="num" dir="ltr">0</td><td id="aAm" class="num" dir="ltr">0</td></tr>
+              <tr class="sub-row"><td data-text="rowPersonal">= Personlig indkomst</td><td id="mPersonal" class="num" dir="ltr">0</td><td id="aPersonal" class="num" dir="ltr">0</td></tr>
+              <tr><td data-text="rowBund">− Bundskat (12.01%)</td><td id="mBund" class="num" dir="ltr">0</td><td id="aBund" class="num" dir="ltr">0</td></tr>
+              <tr><td id="lblKommune">− Kommuneskat (25.05%)</td><td id="mKommune" class="num" dir="ltr">0</td><td id="aKommune" class="num" dir="ltr">0</td></tr>
+              <tr id="trKirke" hidden><td id="lblKirke">− Kirkeskat (0.88%)</td><td id="mKirke" class="num" dir="ltr">0</td><td id="aKirke" class="num" dir="ltr">0</td></tr>
+              <tr id="trMellem" hidden><td data-text="rowMellem">− Mellemskat (7.5%)</td><td id="mMellem" class="num" dir="ltr">0</td><td id="aMellem" class="num" dir="ltr">0</td></tr>
+              <tr id="trTop" hidden><td id="lblTop">− Topskat (7.5%)</td><td id="mTop" class="num" dir="ltr">0</td><td id="aTop" class="num" dir="ltr">0</td></tr>
+              <tr id="trToptop" hidden><td data-text="rowToptop">− Toptopskat (5%)</td><td id="mToptop" class="num" dir="ltr">0</td><td id="aToptop" class="num" dir="ltr">0</td></tr>
+              <tr class="net-row"><td data-text="rowNet">= Nettoløn udbetalt</td><td id="mNet" class="num" dir="ltr">0</td><td id="aNet" class="num" dir="ltr">0</td></tr>
+            </tbody>
+          </table>
+
+          <div class="allowance-strip">
+            <span class="strip-title" data-text="deductionsTitle">Applied Annual Allowances (Fradrag)</span>
+            <div class="allowance-grid">
+              <div class="al-cell"><span data-text="dedPerson">Personfradrag</span><strong id="alPerson" class="num" dir="ltr">0</strong></div>
+              <div class="al-cell"><span data-text="dedBesk">Beskæftigelsesfradrag</span><strong id="alBesk" class="num" dir="ltr">0</strong></div>
+              <div class="al-cell"><span data-text="dedJob">Jobfradrag</span><strong id="alJob" class="num" dir="ltr">0</strong></div>
+              <div id="alExtraCell" class="al-cell" hidden><span data-text="dedExtra">Extra</span><strong id="alExtra" class="num" dir="ltr">0</strong></div>
+            </div>
+          </div>
+
+          <div class="brackets-strip">
+            <span id="thresholdsTitle" class="strip-title">2026 State Bracket Thresholds (after AM-bidrag)</span>
+            <div id="bracketMeters" class="bracket-list"></div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <div class="action-row">
+      <button id="copySummary" type="button" class="btn-secondary">
+        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        <span data-text="copySummary">Copy Summary</span>
+      </button>
+      <button id="exportCsv" type="button" class="btn-secondary">
+        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span data-text="exportCsv">Export CSV</span>
+      </button>
+      <button id="printBtn" type="button" class="btn-secondary">
+        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span data-text="printBtn">Print / A4</span>
+      </button>
+      <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
+    </div>
+
+    <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="dialog-controls">
+      <div class="lang-wrap">
+        <label for="language" class="sr-only" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+      <button id="share" type="button" data-text="share">Share</button>
+    </div>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Denmark 2025–2026 Tax Rules</h3>
+      <p data-text="rulesNote1"></p>
+      <p data-text="rulesNote2"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=dk-lon-netto&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Denmark-specific payroll calculator: UI supports Danish (da) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const APP_LANGS = Object.freeze(['da', 'en']);
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "DK Net Salary & Tax",
+    "regionBadge": "DK",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Tax Rules",
+    "close": "Close",
+    "reviewBanner": "Tax-year rules in this tool are scheduled for annual review ({due}). Always verify final rates on skat.dk.",
+    "reviewOfficialLink": "skat.dk (Skattestyrelsen)",
+    "tabCalc": "Calculate",
+    "tabPayslip": "Payslip & Brackets",
+    "heroLabelGross": "Estimated Net Salary",
+    "heroLabelNet": "Required Gross Salary",
+    "heroPerMonth": "/ month",
+    "heroPerYear": "/ year",
+    "heroSub": "Annual net {annualNet} · Total tax {annualTax}",
+    "pillEffRate": "Eff. tax {pct}%",
+    "pillMargRate": "Marginal {pct}%",
+    "bracketUnderPersonal": "Under Personfradrag",
+    "bracketBund": "Bundskat (12.01%)",
+    "bracketMellem": "2026 Mellemskat (+7.5%)",
+    "bracketTop": "{year} Topskat",
+    "bracketToptop": "2026 Toptopskat (+5%)",
+    "segNet": "Net Pay",
+    "segTax": "Income Tax",
+    "segAm": "AM-bidrag (8%)",
+    "segDeduct": "ATP & Pension",
+    "taxYearLabel": "Tax Year",
+    "year2026": "2026 Reform",
+    "year2025": "2025",
+    "dirLabel": "Direction",
+    "dirGross": "Gross → Net",
+    "dirNet": "Target Net → Gross",
+    "periodLabel": "Input Period",
+    "periodMonthly": "Monthly",
+    "periodAnnual": "Annual",
+    "salaryLabelGrossMonthly": "Gross Monthly Salary (DKK)",
+    "salaryLabelGrossAnnual": "Gross Annual Salary (DKK)",
+    "salaryLabelNetMonthly": "Target Net Monthly Pay (DKK)",
+    "salaryLabelNetAnnual": "Target Net Annual Pay (DKK)",
+    "loadSampleBtn": "Load Sample",
+    "kommuneLabel": "Kommuneskat (%)",
+    "kommuneAvg": "Avg 25.05%",
+    "kommuneKbh": "Kbh 23.39%",
+    "kommuneAarhus": "Aarhus 24.52%",
+    "kommuneOdense": "Odense 25.50%",
+    "kirkeskatLabel": "Include Kirkeskat (Church Tax)",
+    "advancedSummary": "ATP, Pension & Deductions (Optional)",
+    "atpLabel": "ATP Employee Share (kr./mo)",
+    "pensionLabel": "Employee Pension (% before AM)",
+    "extraDeductLabel": "Extra Ligningsmæssige Fradrag (kr./mo)",
+    "amExemptLabel": "Under 18 AM-bidrag exempt (2026 rule)",
+    "payslipTitle": "Payslip Breakdown",
+    "colItem": "Line Item",
+    "colMonth": "Monthly",
+    "colYear": "Annual",
+    "rowGross": "Bruttoløn (Gross)",
+    "rowAtp": "− ATP-bidrag",
+    "rowPension": "− Eget pensionsbidrag",
+    "rowAmBasis": "= AM-grundlag",
+    "rowAm": "− AM-bidrag (8%)",
+    "rowPersonal": "= Personlig indkomst",
+    "rowBund": "− Bundskat (12.01%)",
+    "rowKommune": "− Kommuneskat ({pct}%)",
+    "rowKirke": "− Kirkeskat ({pct}%)",
+    "rowMellem": "− Mellemskat (7.5%)",
+    "rowTop": "− Topskat ({pct}%)",
+    "rowToptop": "− Toptopskat (5%)",
+    "rowNet": "= Nettoløn udbetalt",
+    "deductionsTitle": "Applied Annual Allowances (Fradrag)",
+    "dedPerson": "Personfradrag",
+    "dedBesk": "Beskæftigelsesfradrag",
+    "dedJob": "Jobfradrag",
+    "dedExtra": "Extra Ligningsmæssige",
+    "thresholdsTitle": "{year} State Bracket Thresholds (after AM-bidrag)",
+    "thMellem": "Mellemskat (+7.5% > 641,200 kr.)",
+    "thTop2026": "Topskat (+7.5% > 777,900 kr.)",
+    "thToptop": "Toptopskat (+5.0% > 2,592,700 kr.)",
+    "thTop2025": "Topskat (+15.0% > 611,800 kr.)",
+    "copySummary": "Copy Summary",
+    "exportCsv": "Export CSV",
+    "printBtn": "Print / A4",
+    "resetBtn": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFailed": "Copy failed. Please select text manually.",
+    "csvExported": "CSV payslip exported.",
+    "sampleLoaded": "Loaded standard 45,000 kr./mo sample.",
+    "resetDone": "Inputs reset to defaults.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Denmark 2025–2026 rules, Skattestyrelsen / Skatteministeriet). Not official tax, payroll, or legal advice.",
+    "printSubtitle": "Denmark Payroll Estimate · {year} Skat Rules · Local Calculation",
+    "rulesHeading": "Denmark 2025–2026 Tax Rules",
+    "rulesNote1": "2026 Tax Reform replaces the old 15% Topskat with three tiers on personal income after ATP, employee pension, and 8% AM-bidrag: Mellemskat 7.5% (> 641,200 kr.), Topskat 7.5% (> 777,900 kr.), and Toptopskat 5% (> 2,592,700 kr.).",
+    "rulesNote2": "2026 Allowances: Personfradrag 54,100 kr., Beskæftigelsesfradrag 12.75% (max 63,300 kr.), Jobfradrag 4.5% above 235,200 kr. (max 3,100 kr.), ATP 99 kr./mo (≥117 hrs). 2025 rules remain selectable for prior-year checks.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built strictly for Danish (DK) employment salary estimation. All calculations run 100% locally in integer øre with zero data upload. For reference only and not official tax or legal advice; check your forskudsopgørelse on skat.dk.",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "DK Net Salary ({year} · {dir})\nGross: {grossMo}/mo ({grossYr}/yr)\nATP: {atpMo}/mo · AM-bidrag (8%): {amMo}/mo\nIncome Tax: {incTaxMo}/mo ({effPct}% eff.)\nNet Pay: {netMo}/mo ({netYr}/yr)"
+  },
+  "da": {
+    "name": "Dansk",
+    "appTitle": "DK Nettoløn & Skat",
+    "regionBadge": "DK",
+    "language": "Sprog",
+    "auto": "Automatisk",
+    "help": "Hjælp & Skatteregler",
+    "close": "Luk",
+    "reviewBanner": "Skattesatserne i denne beregner skal efterses årligt ({due}). Tjek altid gældende satser på skat.dk.",
+    "reviewOfficialLink": "skat.dk (Skattestyrelsen)",
+    "tabCalc": "Beregn",
+    "tabPayslip": "Lønseddel & Grænser",
+    "heroLabelGross": "Beregnet nettoløn",
+    "heroLabelNet": "Nødvendig bruttoløn",
+    "heroPerMonth": "/ md.",
+    "heroPerYear": "/ år",
+    "heroSub": "Årlig netto {annualNet} · Samlet skat {annualTax}",
+    "pillEffRate": "Eff. skat {pct}%",
+    "pillMargRate": "Marginalskat {pct}%",
+    "bracketUnderPersonal": "Under personfradrag",
+    "bracketBund": "Bundskat (12,01%)",
+    "bracketMellem": "2026 Mellemskat (+7,5%)",
+    "bracketTop": "{year} Topskat",
+    "bracketToptop": "2026 Toptopskat (+5%)",
+    "segNet": "Nettoløn",
+    "segTax": "Indkomstskat",
+    "segAm": "AM-bidrag (8%)",
+    "segDeduct": "ATP & Pension",
+    "taxYearLabel": "Indkomstår",
+    "year2026": "2026 Reform",
+    "year2025": "2025",
+    "dirLabel": "Beregningsretning",
+    "dirGross": "Brutto → Netto",
+    "dirNet": "Ønsket netto → Brutto",
+    "periodLabel": "Indtastningsperiode",
+    "periodMonthly": "Månedlig",
+    "periodAnnual": "Årlig",
+    "salaryLabelGrossMonthly": "Bruttoløn pr. måned (kr.)",
+    "salaryLabelGrossAnnual": "Bruttoløn pr. år (kr.)",
+    "salaryLabelNetMonthly": "Ønsket nettoløn pr. måned (kr.)",
+    "salaryLabelNetAnnual": "Ønsket nettoløn pr. år (kr.)",
+    "loadSampleBtn": "Indlæs eksempel",
+    "kommuneLabel": "Kommuneskat (%)",
+    "kommuneAvg": "Gns. 25,05%",
+    "kommuneKbh": "Kbh 23,39%",
+    "kommuneAarhus": "Aarhus 24,52%",
+    "kommuneOdense": "Odense 25,50%",
+    "kirkeskatLabel": "Medregn kirkeskat",
+    "advancedSummary": "ATP, pension & øvrige fradrag (valgfri)",
+    "atpLabel": "ATP lønmodtagerandel (kr./md.)",
+    "pensionLabel": "Eget pensionsbidrag (% før AM)",
+    "extraDeductLabel": "Øvrige ligningsmæssige fradrag (kr./md.)",
+    "amExemptLabel": "Under 18 år: fritaget for AM-bidrag (2026)",
+    "payslipTitle": "Lønseddel-oversigt",
+    "colItem": "Post",
+    "colMonth": "Pr. måned",
+    "colYear": "Pr. år",
+    "rowGross": "Bruttoløn",
+    "rowAtp": "− ATP-bidrag",
+    "rowPension": "− Eget pensionsbidrag",
+    "rowAmBasis": "= AM-grundlag",
+    "rowAm": "− AM-bidrag (8%)",
+    "rowPersonal": "= Personlig indkomst",
+    "rowBund": "− Bundskat (12,01%)",
+    "rowKommune": "− Kommuneskat ({pct}%)",
+    "rowKirke": "− Kirkeskat ({pct}%)",
+    "rowMellem": "− Mellemskat (7,5%)",
+    "rowTop": "− Topskat ({pct}%)",
+    "rowToptop": "− Toptopskat (5%)",
+    "rowNet": "= Udbetalt nettoløn",
+    "deductionsTitle": "Anvendte årlige fradrag",
+    "dedPerson": "Personfradrag",
+    "dedBesk": "Beskæftigelsesfradrag",
+    "dedJob": "Jobfradrag",
+    "dedExtra": "Øvrige ligningsmæssige",
+    "thresholdsTitle": "{year} Statslige skattegrænser (efter AM-bidrag)",
+    "thMellem": "Mellemskat (+7,5% > 641.200 kr.)",
+    "thTop2026": "Topskat (+7,5% > 777.900 kr.)",
+    "thToptop": "Toptopskat (+5,0% > 2.592.700 kr.)",
+    "thTop2025": "Topskat (+15,0% > 611.800 kr.)",
+    "copySummary": "Kopiér oversigt",
+    "exportCsv": "Eksportér CSV",
+    "printBtn": "Udskriv / A4",
+    "resetBtn": "Nulstil",
+    "copied": "Oversigt kopieret til udklipsholder.",
+    "copyFailed": "Kunne ikke kopiere. Markér og kopiér manuelt.",
+    "csvExported": "CSV-lønseddel eksporteret.",
+    "sampleLoaded": "Standardeksempel (45.000 kr./md.) indlæst.",
+    "resetDone": "Indtastninger nulstillet.",
+    "undo": "Fortryd",
+    "disclaimerShort": "Kun vejledende lokal beregning (danske 2025–2026 regler, Skattestyrelsen / Skatteministeriet). Ikke officiel skatte- eller juridisk rådgivning.",
+    "printSubtitle": "Dansk lønberegning · {year} Skattesatser · Lokal beregning",
+    "rulesHeading": "Danske skatteregler 2025–2026",
+    "rulesNote1": "Skattereformen i 2026 erstatter den tidligere 15% topskat med tre trin af personlig indkomst efter ATP, eget pensionsbidrag og 8% AM-bidrag: Mellemskat 7,5% (> 641.200 kr.), Topskat 7,5% (> 777.900 kr.) og Toptopskat 5% (> 2.592.700 kr.).",
+    "rulesNote2": "Fradrag 2026: Personfradrag 54.100 kr., Beskæftigelsesfradrag 12,75% (maks. 63.300 kr.), Jobfradrag 4,5% over 235.200 kr. (maks. 3.100 kr.), ATP 99 kr./md. (≥117 timer). 2025-satser kan vælges til sammenligning.",
+    "regionHeading": "Gældende område & Ansvarsfraskrivelse",
+    "regionNotice": "Udviklet specifikt til dansk (DK) lønberegning. Alle beregninger sker 100% lokalt i hele øre uden dataoverførsel. Kun til vejledende brug og udgør ikke officiel skatte- eller juridisk rådgivning; tjek din forskudsopgørelse på skat.dk.",
+    "share": "Del",
+    "shareCopied": "Link kopieret.",
+    "shareFailed": "Kunne ikke dele eller kopiere linket.",
+    "moreApps": "Flere apps fra TaiOne ↗",
+    "moreAppsAria": "Flere apps fra TaiOne (åbner i ny fane)",
+    "pastTitle": "Versionshistorik",
+    "pastCurrent": "Nuværende version",
+    "pastHint": "Åbn en fastlåst version i en ny fane med separate indstillinger, eller hent HTML-filen. Din nuværende app ændres ikke.",
+    "openPast": "Åbn",
+    "savePast": "Hent",
+    "pastAll": "Vis alle versioner",
+    "pastLoading": "Indlæser…",
+    "pastEmpty": "Ingen tidligere versioner tilgængelige.",
+    "pastUnavailable": "Opret forbindelse til internettet og åbn versionshistorik igen.",
+    "installApple": "I Safari: tryk Del → Føj til hjemmeskærm → Tilføj.",
+    "installAndroid": "I Chrome: åbn menuen ⋮ og vælg Installer eller Føj til startskærm.",
+    "download": "Hent offline HTML",
+    "browserUpdates": "Din browser tjekker for opdateringer, når du åbner denne side.",
+    "updates": "For at opdatere denne installerede app, vælg “Tjek for opdateringer og installer”. Den nye version gælder næste gang du åbner appen.",
+    "downloadHelp": "Gem den aktuelle version som en offline HTML-fil. Dette opdaterer ikke den installerede app.",
+    "fixedVersion": "HTML-filen opdaterer aldrig sig selv, heller ikke online. Hent den igen for en nyere version.",
+    "author": "TaiOne lyder som Taiwan. Hvis disse små værktøjer gør din hverdag lidt nemmere, håber jeg, de bringer Taiwan lidt tættere på dit hjerte.",
+    "feedback": "Rapportér fejl / forslag / ønske",
+    "checkUpdate": "Tjek for opdateringer og installer",
+    "checking": "Tjekker…",
+    "latest": "Allerede opdateret.",
+    "updated": "Opdatering gemt. Den anvendes næste gang du åbner appen.",
+    "updateFailed": "Opdatering mislykkedes. Prøv igen når du er online.",
+    "summaryTemplate": "DK Nettoløn ({year} · {dir})\nBrutto: {grossMo}/md. ({grossYr}/år)\nATP: {atpMo}/md. · AM-bidrag (8%): {amMo}/md.\nIndkomstskat: {incTaxMo}/md. ({effPct}% eff.)\nNettoløn: {netMo}/md. ({netYr}/år)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { APP_LANGS, messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Denmark Payroll & Net Salary Calculation Engine (2025-2026)
+// Based on Skattestyrelsen / Skatteministeriet statutory rates, including the 2026 Personal Tax Reform
+// (Mellemskat, Topskat, Toptopskat) and 2025 pre-reform Topskat.
+// All monetary math is performed in integer øre (1 DKK = 100 øre) to guarantee zero rounding drift.
+
+const LAW_META = Object.freeze({
+  region: 'DK',
+  taxYear: '2025-2026',
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'Skattestyrelsen / Skatteministeriet',
+  officialUrl: 'https://skat.dk/borger/aarsopgoerelse-forskudsopgoerelse-og-indkomst/skattesatser'
+});
+
+const MAX_ANNUAL_KR = 50_000_000;
+const MAX_ANNUAL_ORE = MAX_ANNUAL_KR * 100;
+const ATP_PRESETS_MONTHLY_KR = Object.freeze([99, 66, 33, 0]);
+
+const MUNICIPALITY_PRESETS = Object.freeze([
+  { id: 'avg', kommunePct: 25.05, kirkePct: 0.88 },
+  { id: 'kbh', kommunePct: 23.39, kirkePct: 0.80 },
+  { id: 'aarhus', kommunePct: 24.52, kirkePct: 0.74 },
+  { id: 'odense', kommunePct: 25.50, kirkePct: 0.68 }
+]);
+
+const TAX_YEARS = Object.freeze({
+  2026: Object.freeze({
+    year: 2026,
+    amRatePct: 8.0,
+    bundskatPct: 12.01,
+    defaultKommuneskatPct: 25.05,
+    defaultKirkeskatPct: 0.88,
+    defaultAtpMonthlyOre: 9900,
+    personfradragAnnualOre: 5410000,
+    beskRatePct: 12.75,
+    beskCapAnnualOre: 6330000,
+    jobRatePct: 4.5,
+    jobThresholdAnnualOre: 23520000,
+    jobCapAnnualOre: 310000,
+    mellemskatPct: 7.5,
+    mellemskatThresholdAnnualOre: 64120000,
+    topskatPct: 7.5,
+    topskatThresholdAnnualOre: 77790000,
+    toptopskatPct: 5.0,
+    toptopskatThresholdAnnualOre: 259270000
+  }),
+  2025: Object.freeze({
+    year: 2025,
+    amRatePct: 8.0,
+    bundskatPct: 12.01,
+    defaultKommuneskatPct: 25.07,
+    defaultKirkeskatPct: 0.88,
+    defaultAtpMonthlyOre: 9900,
+    personfradragAnnualOre: 5160000,
+    beskRatePct: 12.3,
+    beskCapAnnualOre: 5560000,
+    jobRatePct: 4.5,
+    jobThresholdAnnualOre: 22450000,
+    jobCapAnnualOre: 290000,
+    mellemskatPct: 0,
+    mellemskatThresholdAnnualOre: 0,
+    topskatPct: 15.0,
+    topskatThresholdAnnualOre: 61180000,
+    toptopskatPct: 0,
+    toptopskatThresholdAnnualOre: 0
+  })
+});
+
+function parseIsoUtcMs(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || '').trim());
+  if (!m) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function isReviewOverdue(nowMs = Date.now()) {
+  const dueMs = parseIsoUtcMs(LAW_META.reviewDue);
+  if (!Number.isFinite(dueMs) || !Number.isFinite(nowMs)) return false;
+  return nowMs >= dueMs;
+}
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function toOre(kr) {
+  const n = Number(kr);
+  if (!Number.isFinite(n)) return 0;
+  return Math.round(n * 100);
+}
+
+function pctOfOre(baseOre, pct) {
+  if (baseOre <= 0 || pct <= 0) return 0;
+  return Math.round((baseOre * pct) / 100);
+}
+
+function normalizeConfig(input = {}) {
+  const taxYear = Number(input.taxYear) === 2025 ? 2025 : 2026;
+  const period = input.period === 'annual' ? 'annual' : 'monthly';
+  const direction = input.direction === 'net' ? 'net' : 'gross';
+  const amountKr = Math.round(clampNumber(input.amountKr, 0, MAX_ANNUAL_KR, 45000));
+  const kommunePct = Number(clampNumber(input.kommunePct, 15, 35, TAX_YEARS[taxYear].defaultKommuneskatPct).toFixed(2));
+  const kirkeskat = Boolean(input.kirkeskat);
+  const kirkePct = Number(clampNumber(input.kirkePct, 0, 3, TAX_YEARS[taxYear].defaultKirkeskatPct).toFixed(2));
+  const atpMonthlyKr = Math.round(clampNumber(input.atpMonthlyKr, 0, 500, 99));
+  const pensionPct = Number(clampNumber(input.pensionPct, 0, 50, 0).toFixed(1));
+  const extraDeductionMonthlyKr = Math.round(clampNumber(input.extraDeductionMonthlyKr, 0, 50000, 0));
+  const amExempt = Boolean(input.amExempt);
+
+  return {
+    taxYear,
+    period,
+    direction,
+    amountKr,
+    kommunePct,
+    kirkeskat,
+    kirkePct,
+    atpMonthlyKr,
+    pensionPct,
+    extraDeductionMonthlyKr,
+    amExempt
+  };
+}
+
+function computeForwardAnnualOre(grossAnnualOre, cfg) {
+  const rules = TAX_YEARS[cfg.taxYear];
+  const gross = Math.max(0, Math.min(MAX_ANNUAL_ORE, Math.round(grossAnnualOre)));
+  const atpRequested = toOre(cfg.atpMonthlyKr) * 12;
+  const atpOre = Math.min(gross, atpRequested);
+  const afterAtp = Math.max(0, gross - atpOre);
+  const pensionOre = Math.min(afterAtp, pctOfOre(gross, cfg.pensionPct));
+  const amBasisOre = Math.max(0, gross - atpOre - pensionOre);
+
+  const amBidragOre = cfg.amExempt ? 0 : pctOfOre(amBasisOre, rules.amRatePct);
+  const personligIndkomstOre = Math.max(0, amBasisOre - amBidragOre);
+
+  const beskRawOre = pctOfOre(amBasisOre, rules.beskRatePct);
+  const beskFradragOre = Math.min(rules.beskCapAnnualOre, beskRawOre);
+
+  const jobExcessOre = Math.max(0, amBasisOre - rules.jobThresholdAnnualOre);
+  const jobRawOre = pctOfOre(jobExcessOre, rules.jobRatePct);
+  const jobFradragOre = Math.min(rules.jobCapAnnualOre, jobRawOre);
+
+  const extraFradragOre = toOre(cfg.extraDeductionMonthlyKr) * 12;
+  const ligningsFradragOre = beskFradragOre + jobFradragOre + extraFradragOre;
+  const skattepligtigIndkomstOre = Math.max(0, personligIndkomstOre - ligningsFradragOre);
+
+  const personfradragOre = rules.personfradragAnnualOre;
+  const bundBasisOre = Math.max(0, personligIndkomstOre - personfradragOre);
+  const kommuneBasisOre = Math.max(0, skattepligtigIndkomstOre - personfradragOre);
+
+  const bundskatOre = pctOfOre(bundBasisOre, rules.bundskatPct);
+  const kommuneskatOre = pctOfOre(kommuneBasisOre, cfg.kommunePct);
+  const kirkeskatOre = cfg.kirkeskat ? pctOfOre(kommuneBasisOre, cfg.kirkePct) : 0;
+
+  let mellemskatOre = 0;
+  let topskatOre = 0;
+  let toptopskatOre = 0;
+
+  if (cfg.taxYear === 2026) {
+    mellemskatOre = pctOfOre(Math.max(0, personligIndkomstOre - rules.mellemskatThresholdAnnualOre), rules.mellemskatPct);
+    topskatOre = pctOfOre(Math.max(0, personligIndkomstOre - rules.topskatThresholdAnnualOre), rules.topskatPct);
+    toptopskatOre = pctOfOre(Math.max(0, personligIndkomstOre - rules.toptopskatThresholdAnnualOre), rules.toptopskatPct);
+  } else {
+    topskatOre = pctOfOre(Math.max(0, personligIndkomstOre - rules.topskatThresholdAnnualOre), rules.topskatPct);
+  }
+
+  const incomeTaxOre = bundskatOre + kommuneskatOre + kirkeskatOre + mellemskatOre + topskatOre + toptopskatOre;
+  const totalTaxOre = amBidragOre + incomeTaxOre;
+  const totalDeductionsWithheldOre = atpOre + pensionOre + totalTaxOre;
+
+  // Enforce strict øre conservation: gross === net + atp + pension + totalTax
+  const uncappedNet = gross - totalDeductionsWithheldOre;
+  const netOre = Math.max(0, uncappedNet);
+  const clampedIncomeTaxOre = uncappedNet < 0 ? Math.max(0, incomeTaxOre + uncappedNet) : incomeTaxOre;
+  const finalTotalTaxOre = amBidragOre + clampedIncomeTaxOre;
+
+  let marginalBracket = 'bund';
+  if (cfg.taxYear === 2026) {
+    if (personligIndkomstOre > rules.toptopskatThresholdAnnualOre) marginalBracket = 'toptop';
+    else if (personligIndkomstOre > rules.topskatThresholdAnnualOre) marginalBracket = 'top';
+    else if (personligIndkomstOre > rules.mellemskatThresholdAnnualOre) marginalBracket = 'mellem';
+  } else if (personligIndkomstOre > rules.topskatThresholdAnnualOre) {
+    marginalBracket = 'top';
+  }
+  if (personligIndkomstOre <= personfradragOre) marginalBracket = 'under_personal';
+
+  const effectiveTaxRatePct = gross > 0 ? (finalTotalTaxOre / gross) * 100 : 0;
+
+  let marginalRatePct = cfg.amExempt ? 0 : rules.amRatePct;
+  if (personligIndkomstOre > personfradragOre) {
+    const afterAmFactor = cfg.amExempt ? 1 : (1 - rules.amRatePct / 100);
+    let statePlusLocal = rules.bundskatPct + cfg.kommunePct + (cfg.kirkeskat ? cfg.kirkePct : 0);
+    if (cfg.taxYear === 2026) {
+      if (personligIndkomstOre > rules.mellemskatThresholdAnnualOre) statePlusLocal += rules.mellemskatPct;
+      if (personligIndkomstOre > rules.topskatThresholdAnnualOre) statePlusLocal += rules.topskatPct;
+      if (personligIndkomstOre > rules.toptopskatThresholdAnnualOre) statePlusLocal += rules.toptopskatPct;
+    } else if (personligIndkomstOre > rules.topskatThresholdAnnualOre) {
+      statePlusLocal += rules.topskatPct;
+    }
+    marginalRatePct += afterAmFactor * statePlusLocal;
+  }
+
+  return {
+    taxYear: cfg.taxYear,
+    annual: {
+      grossOre: gross,
+      atpOre,
+      pensionOre,
+      amBasisOre,
+      amBidragOre,
+      personligIndkomstOre,
+      personfradragOre,
+      beskFradragOre,
+      jobFradragOre,
+      extraFradragOre,
+      ligningsFradragOre,
+      skattepligtigIndkomstOre,
+      bundskatOre,
+      kommuneskatOre,
+      kirkeskatOre,
+      mellemskatOre,
+      topskatOre,
+      toptopskatOre,
+      incomeTaxOre: clampedIncomeTaxOre,
+      totalTaxOre: finalTotalTaxOre,
+      netOre
+    },
+    monthly: {
+      grossOre: Math.round(gross / 12),
+      atpOre: Math.round(atpOre / 12),
+      pensionOre: Math.round(pensionOre / 12),
+      amBasisOre: Math.round(amBasisOre / 12),
+      amBidragOre: Math.round(amBidragOre / 12),
+      personligIndkomstOre: Math.round(personligIndkomstOre / 12),
+      personfradragOre: Math.round(personfradragOre / 12),
+      beskFradragOre: Math.round(beskFradragOre / 12),
+      jobFradragOre: Math.round(jobFradragOre / 12),
+      extraFradragOre: Math.round(extraFradragOre / 12),
+      ligningsFradragOre: Math.round(ligningsFradragOre / 12),
+      skattepligtigIndkomstOre: Math.round(skattepligtigIndkomstOre / 12),
+      bundskatOre: Math.round(bundskatOre / 12),
+      kommuneskatOre: Math.round(kommuneskatOre / 12),
+      kirkeskatOre: Math.round(kirkeskatOre / 12),
+      mellemskatOre: Math.round(mellemskatOre / 12),
+      topskatOre: Math.round(topskatOre / 12),
+      toptopskatOre: Math.round(toptopskatOre / 12),
+      incomeTaxOre: Math.round(clampedIncomeTaxOre / 12),
+      totalTaxOre: Math.round(finalTotalTaxOre / 12),
+      netOre: Math.round(netOre / 12)
+    },
+    marginalBracket,
+    effectiveTaxRatePct,
+    marginalRatePct,
+    rules
+  };
+}
+
+function solveGrossFromTargetNet(targetNetAnnualOre, cfg) {
+  const target = Math.max(0, Math.min(MAX_ANNUAL_ORE, Math.round(targetNetAnnualOre)));
+  if (target === 0) return computeForwardAnnualOre(0, cfg);
+
+  let lo = target;
+  let hi = Math.min(MAX_ANNUAL_ORE * 3, Math.max(target * 3, 1_000_000));
+  while (hi < MAX_ANNUAL_ORE * 3 && computeForwardAnnualOre(hi, cfg).annual.netOre < target) {
+    hi = Math.min(MAX_ANNUAL_ORE * 3, hi * 2);
+  }
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const res = computeForwardAnnualOre(mid, cfg);
+    if (res.annual.netOre >= target) hi = mid;
+    else lo = mid + 1;
+  }
+  return computeForwardAnnualOre(lo, cfg);
+}
+
+function evaluateSalary(input = {}) {
+  const cfg = normalizeConfig(input);
+  const mult = cfg.period === 'annual' ? 1 : 12;
+  const inputAnnualOre = toOre(cfg.amountKr) * mult;
+
+  const result = cfg.direction === 'net'
+    ? solveGrossFromTargetNet(inputAnnualOre, cfg)
+    : computeForwardAnnualOre(inputAnnualOre, cfg);
+
+  // Align monthly remainder cleanly so monthly net + monthly tax + monthly ATP + monthly pension === monthly gross
+  const m = result.monthly;
+  const mGross = cfg.period === 'monthly' && cfg.direction === 'gross' ? toOre(cfg.amountKr) : m.grossOre;
+  const mAtp = cfg.atpMonthlyKr * 100 <= mGross ? cfg.atpMonthlyKr * 100 : mGross;
+  const mPension = m.pensionOre;
+  const mAm = m.amBidragOre;
+  const mIncomeTax = m.incomeTaxOre;
+  const mTotalTax = mAm + mIncomeTax;
+  const mNet = Math.max(0, mGross - mAtp - mPension - mTotalTax);
+
+  return {
+    config: cfg,
+    ...result,
+    monthlyAligned: {
+      ...m,
+      grossOre: mGross,
+      atpOre: mAtp,
+      pensionOre: mPension,
+      amBidragOre: mAm,
+      incomeTaxOre: mIncomeTax,
+      totalTaxOre: mTotalTax,
+      netOre: mNet
+    }
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    MAX_ANNUAL_KR,
+    MAX_ANNUAL_ORE,
+    ATP_PRESETS_MONTHLY_KR,
+    MUNICIPALITY_PRESETS,
+    TAX_YEARS,
+    parseIsoUtcMs,
+    isReviewOverdue,
+    clampNumber,
+    toOre,
+    normalizeConfig,
+    computeForwardAnnualOre,
+    solveGrossFromTargetNet,
+    evaluateSalary
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'dk-lon-netto.language';
+const stateKey = 'dk-lon-netto.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  taxYear: 2026,
+  period: 'monthly',
+  direction: 'gross',
+  amountKr: 45000,
+  kommunePct: 25.05,
+  kirkeskat: false,
+  kirkePct: 0.88,
+  atpMonthlyKr: 99,
+  pensionPct: 0,
+  extraDeductionMonthlyKr: 0,
+  amExempt: false
+});
+
+let state = loadState();
+let activeTab = 'calc';
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:dk-lon-netto:v001:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:dk-lon-netto:v001:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private browsing restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:dk-lon-netto:v001:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatKrFromOre(ore, code, showDecimals = false) {
+  const kr = ore / 100;
+  const loc = code === 'da' ? 'da-DK' : 'en-US';
+  const digits = showDecimals ? 2 : 0;
+  return kr.toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + ' kr.';
+}
+
+function formatPct(val, code) {
+  const s = Number(val).toFixed(2);
+  return code === 'da' ? s.replace('.', ',') : s;
+}
+
+function copyTextWithFallback(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    return navigator.clipboard.writeText(text).then(() => true, () => execCopyFallback(text));
+  }
+  return Promise.resolve(execCopyFallback(text));
+}
+
+function execCopyFallback(text) {
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return Boolean(ok);
+  } catch {
+    return false;
+  }
+}
+
+function csvSafeCell(val) {
+  const s = String(val ?? '');
+  const guarded = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+  return `"${guarded.replaceAll('"', '""')}"`;
+}
+
+function bracketLabel(bracket, year, t) {
+  if (bracket === 'under_personal') return t.bracketUnderPersonal;
+  if (bracket === 'mellem') return t.bracketMellem;
+  if (bracket === 'top') return t.bracketTop.replaceAll('{year}', String(year));
+  if (bracket === 'toptop') return t.bracketToptop;
+  return t.bracketBund;
+}
+
+function setMobileTab(tab) {
+  activeTab = tab === 'payslip' ? 'payslip' : 'calc';
+  const mainEl = document.querySelector('main');
+  if (mainEl) mainEl.classList.toggle('tab-payslip', activeTab === 'payslip');
+  el('tabCalc').setAttribute('aria-selected', String(activeTab === 'calc'));
+  el('tabPayslip').setAttribute('aria-selected', String(activeTab === 'payslip'));
+  el('panelCalc').classList.toggle('is-active', activeTab === 'calc');
+  el('panelPayslip').classList.toggle('is-active', activeTab === 'payslip');
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  el('printTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'dk-lon-netto', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  const reviewBanner = el('lawReviewBanner');
+  if (reviewBanner) {
+    const overdue = isReviewOverdue();
+    reviewBanner.hidden = !overdue;
+    if (overdue) {
+      el('reviewBannerText').textContent = t.reviewBanner.replaceAll('{due}', LAW_META.reviewDue);
+    }
+  }
+  render();
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateSalary(state);
+  state = res.config;
+  const m = res.monthlyAligned;
+  const a = res.annual;
+
+  // Toggle states
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.year) === state.taxYear));
+  }
+  for (const btn of document.querySelectorAll('[data-period]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.period === state.period));
+  }
+  for (const btn of document.querySelectorAll('[data-dir]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.dir === state.direction));
+  }
+
+  // Salary label
+  const lblKey = state.direction === 'gross'
+    ? (state.period === 'monthly' ? 'salaryLabelGrossMonthly' : 'salaryLabelGrossAnnual')
+    : (state.period === 'monthly' ? 'salaryLabelNetMonthly' : 'salaryLabelNetAnnual');
+  el('salaryLabel').textContent = t[lblKey];
+
+  // Sync inputs if not actively edited
+  if (document.activeElement !== el('amountInput')) el('amountInput').value = String(state.amountKr);
+  if (document.activeElement !== el('kommuneInput')) el('kommuneInput').value = String(state.kommunePct);
+  if (document.activeElement !== el('kirkeInput')) el('kirkeInput').value = String(state.kirkePct);
+  if (document.activeElement !== el('pensionInput')) el('pensionInput').value = String(state.pensionPct);
+  if (document.activeElement !== el('extraDeductInput')) el('extraDeductInput').value = String(state.extraDeductionMonthlyKr);
+  el('atpSelect').value = String(state.atpMonthlyKr);
+  el('kommuneHint').textContent = formatPct(state.kommunePct, code) + '%';
+  el('kirkeToggle').setAttribute('aria-pressed', String(state.kirkeskat));
+  el('kirkeInput').disabled = !state.kirkeskat;
+  el('amExemptBtn').setAttribute('aria-pressed', String(state.amExempt));
+
+  // Update preset chips text for monthly vs annual
+  const mult = state.period === 'annual' ? 12 : 1;
+  for (const btn of document.querySelectorAll('[data-preset]')) {
+    const base = Number(btn.dataset.preset);
+    const val = base * mult;
+    btn.textContent = val >= 1_000_000 ? (val / 1_000_000).toFixed(2).replace(/\.00$/, '') + 'M' : Math.round(val / 1000) + 'k';
+  }
+
+  // Hero & Mobile Bar
+  const isNetDir = state.direction === 'net';
+  const heroLabel = isNetDir ? t.heroLabelNet : t.heroLabelGross;
+  const heroValOre = isNetDir
+    ? (state.period === 'monthly' ? m.grossOre : a.grossOre)
+    : (state.period === 'monthly' ? m.netOre : a.netOre);
+  const heroUnit = state.period === 'monthly' ? t.heroPerMonth : t.heroPerYear;
+  const brLabel = bracketLabel(res.marginalBracket, state.taxYear, t);
+
+  el('heroLabel').textContent = heroLabel;
+  el('mhLabel').textContent = heroLabel;
+  el('heroOutput').textContent = formatKrFromOre(heroValOre, code);
+  el('mhValue').textContent = formatKrFromOre(heroValOre, code);
+  el('heroUnit').textContent = heroUnit;
+  el('bracketPill').textContent = brLabel;
+  el('mhBracketPill').textContent = brLabel;
+
+  el('heroSub').textContent = t.heroSub
+    .replaceAll('{annualNet}', formatKrFromOre(a.netOre, code))
+    .replaceAll('{annualTax}', formatKrFromOre(a.totalTaxOre, code));
+
+  const effStr = formatPct(res.effectiveTaxRatePct, code);
+  const margStr = formatPct(res.marginalRatePct, code);
+  el('effRatePill').textContent = t.pillEffRate.replaceAll('{pct}', effStr);
+  el('mhEffPill').textContent = t.pillEffRate.replaceAll('{pct}', effStr);
+  el('margRatePill').textContent = t.pillMargRate.replaceAll('{pct}', margStr);
+  el('yearBadge').textContent = String(state.taxYear);
+  el('printSub').textContent = t.printSubtitle.replaceAll('{year}', String(state.taxYear));
+
+  // Stacked breakdown bar
+  const g = a.grossOre > 0 ? a.grossOre : 1;
+  const pNet = (a.netOre / g) * 100;
+  const pTax = (a.incomeTaxOre / g) * 100;
+  const pAm = (a.amBidragOre / g) * 100;
+  const pDed = ((a.atpOre + a.pensionOre) / g) * 100;
+
+  el('barNet').style.width = pNet.toFixed(2) + '%';
+  el('barTax').style.width = pTax.toFixed(2) + '%';
+  el('barAm').style.width = pAm.toFixed(2) + '%';
+  el('barDeduct').style.width = pDed.toFixed(2) + '%';
+  const fmtOne = val => (code === 'da' ? val.toFixed(1).replace('.', ',') : val.toFixed(1)) + '%';
+  el('pctNet').textContent = fmtOne(a.grossOre > 0 ? pNet : 0);
+  el('pctTax').textContent = fmtOne(a.grossOre > 0 ? pTax : 0);
+  el('pctAm').textContent = fmtOne(a.grossOre > 0 ? pAm : 0);
+  el('pctDeduct').textContent = fmtOne(a.grossOre > 0 ? pDed : 0);
+  el('legDeduct').hidden = (a.atpOre + a.pensionOre) === 0;
+
+  // Payslip Waterfall Table
+  el('mGross').textContent = formatKrFromOre(m.grossOre, code);
+  el('aGross').textContent = formatKrFromOre(a.grossOre, code);
+  el('mAtp').textContent = formatKrFromOre(m.atpOre, code);
+  el('aAtp').textContent = formatKrFromOre(a.atpOre, code);
+
+  el('trPension').hidden = a.pensionOre === 0;
+  el('mPension').textContent = formatKrFromOre(m.pensionOre, code);
+  el('aPension').textContent = formatKrFromOre(a.pensionOre, code);
+
+  el('mAmBasis').textContent = formatKrFromOre(m.amBasisOre, code);
+  el('aAmBasis').textContent = formatKrFromOre(a.amBasisOre, code);
+  el('mAm').textContent = formatKrFromOre(m.amBidragOre, code);
+  el('aAm').textContent = formatKrFromOre(a.amBidragOre, code);
+  el('mPersonal').textContent = formatKrFromOre(m.personligIndkomstOre, code);
+  el('aPersonal').textContent = formatKrFromOre(a.personligIndkomstOre, code);
+  el('mBund').textContent = formatKrFromOre(m.bundskatOre, code);
+  el('aBund').textContent = formatKrFromOre(a.bundskatOre, code);
+
+  el('lblKommune').textContent = t.rowKommune.replaceAll('{pct}', formatPct(state.kommunePct, code));
+  el('mKommune').textContent = formatKrFromOre(m.kommuneskatOre, code);
+  el('aKommune').textContent = formatKrFromOre(a.kommuneskatOre, code);
+
+  el('trKirke').hidden = !state.kirkeskat;
+  el('lblKirke').textContent = t.rowKirke.replaceAll('{pct}', formatPct(state.kirkePct, code));
+  el('mKirke').textContent = formatKrFromOre(m.kirkeskatOre, code);
+  el('aKirke').textContent = formatKrFromOre(a.kirkeskatOre, code);
+
+  el('trMellem').hidden = state.taxYear !== 2026 || a.mellemskatOre === 0;
+  el('mMellem').textContent = formatKrFromOre(m.mellemskatOre, code);
+  el('aMellem').textContent = formatKrFromOre(a.mellemskatOre, code);
+
+  el('trTop').hidden = a.topskatOre === 0;
+  const topPct = state.taxYear === 2026 ? '7.5' : '15.0';
+  el('lblTop').textContent = t.rowTop.replaceAll('{pct}', code === 'da' ? topPct.replace('.', ',') : topPct);
+  el('mTop').textContent = formatKrFromOre(m.topskatOre, code);
+  el('aTop').textContent = formatKrFromOre(a.topskatOre, code);
+
+  el('trToptop').hidden = state.taxYear !== 2026 || a.toptopskatOre === 0;
+  el('mToptop').textContent = formatKrFromOre(m.toptopskatOre, code);
+  el('aToptop').textContent = formatKrFromOre(a.toptopskatOre, code);
+
+  el('mNet').textContent = formatKrFromOre(m.netOre, code);
+  el('aNet').textContent = formatKrFromOre(a.netOre, code);
+
+  // Allowances
+  el('alPerson').textContent = formatKrFromOre(a.personfradragOre, code);
+  el('alBesk').textContent = formatKrFromOre(a.beskFradragOre, code);
+  el('alJob').textContent = formatKrFromOre(a.jobFradragOre, code);
+  el('alExtraCell').hidden = a.extraFradragOre === 0;
+  el('alExtra').textContent = formatKrFromOre(a.extraFradragOre, code);
+
+  // Thresholds list
+  el('thresholdsTitle').textContent = t.thresholdsTitle.replaceAll('{year}', String(state.taxYear));
+  const bm = el('bracketMeters');
+  bm.textContent = '';
+  const rules = res.rules;
+  const bracketItems = state.taxYear === 2026
+    ? [
+        { label: t.thMellem, threshold: rules.mellemskatThresholdAnnualOre, taxOre: a.mellemskatOre },
+        { label: t.thTop2026, threshold: rules.topskatThresholdAnnualOre, taxOre: a.topskatOre },
+        { label: t.thToptop, threshold: rules.toptopskatThresholdAnnualOre, taxOre: a.toptopskatOre }
+      ]
+    : [
+        { label: t.thTop2025, threshold: rules.topskatThresholdAnnualOre, taxOre: a.topskatOre }
+      ];
+
+  for (const item of bracketItems) {
+    const row = document.createElement('div');
+    const hit = a.personligIndkomstOre > item.threshold;
+    row.className = 'bracket-row' + (hit ? ' is-hit' : '');
+    const left = document.createElement('span');
+    left.textContent = item.label;
+    const right = document.createElement('strong');
+    right.className = 'num';
+    right.dir = 'ltr';
+    right.textContent = hit
+      ? '+' + formatKrFromOre(item.taxOre, code)
+      : formatKrFromOre(Math.max(0, item.threshold - a.personligIndkomstOre), code) + (code === 'da' ? ' under' : ' below');
+    row.append(left, right);
+    bm.append(row);
+  }
+}
+
+// Event wiring
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:dk-lon-netto:v001:' + storageKey, choice);
+    else localStorage.removeItem('archive:dk-lon-netto:v001:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+el('tabCalc').onclick = () => setMobileTab('calc');
+el('tabPayslip').onclick = () => setMobileTab('payslip');
+
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    const nextYear = Number(btn.dataset.year);
+    const curDefault = TAX_YEARS[state.taxYear].defaultKommuneskatPct;
+    const nextKommune = state.kommunePct === curDefault ? TAX_YEARS[nextYear].defaultKommuneskatPct : state.kommunePct;
+    state = normalizeConfig({ ...state, taxYear: nextYear, kommunePct: nextKommune });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-period]')) {
+  btn.onclick = () => {
+    const nextPeriod = btn.dataset.period;
+    if (nextPeriod === state.period) return;
+    const nextAmount = nextPeriod === 'annual' ? state.amountKr * 12 : Math.round(state.amountKr / 12);
+    state = normalizeConfig({ ...state, period: nextPeriod, amountKr: nextAmount });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-dir]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, direction: btn.dataset.dir });
+    saveState();
+    render();
+  };
+}
+
+function updateAmount(val) {
+  state = normalizeConfig({ ...state, amountKr: val });
+  saveState();
+  render();
+}
+
+el('amountDown').onclick = () => {
+  const step = state.period === 'annual' ? 12000 : 1000;
+  updateAmount(Math.max(0, state.amountKr - step));
+};
+el('amountUp').onclick = () => {
+  const step = state.period === 'annual' ? 12000 : 1000;
+  updateAmount(state.amountKr + step);
+};
+el('amountInput').oninput = () => {
+  const raw = el('amountInput').value.trim();
+  if (raw === '') { updateAmount(0); return; }
+  const v = Number(raw);
+  if (Number.isFinite(v) && v >= 0) updateAmount(v);
+};
+el('amountInput').onblur = () => { el('amountInput').value = String(state.amountKr); };
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => {
+    const mult = state.period === 'annual' ? 12 : 1;
+    updateAmount(Number(btn.dataset.preset) * mult);
+  };
+}
+
+el('loadSampleBtn').onclick = () => {
+  state = normalizeConfig({ ...DEFAULT_STATE });
+  saveState();
+  render();
+  showToast(messages[currentLang()].sampleLoaded);
+};
+
+el('kommuneInput').oninput = () => {
+  const v = Number(el('kommuneInput').value);
+  if (Number.isFinite(v) && v >= 15 && v <= 35) {
+    state = normalizeConfig({ ...state, kommunePct: v });
+    saveState();
+    render();
+  }
+};
+el('kommuneInput').onblur = () => { el('kommuneInput').value = String(state.kommunePct); };
+
+for (const btn of document.querySelectorAll('[data-muni]')) {
+  btn.onclick = () => {
+    const preset = MUNICIPALITY_PRESETS.find(p => p.id === btn.dataset.muni);
+    if (!preset) return;
+    state = normalizeConfig({ ...state, kommunePct: preset.kommunePct, kirkePct: preset.kirkePct });
+    saveState();
+    render();
+  };
+}
+
+el('kirkeToggle').onclick = () => {
+  state = normalizeConfig({ ...state, kirkeskat: !state.kirkeskat });
+  saveState();
+  render();
+};
+
+el('kirkeInput').oninput = () => {
+  const v = Number(el('kirkeInput').value);
+  if (Number.isFinite(v) && v >= 0 && v <= 3) {
+    state = normalizeConfig({ ...state, kirkePct: v });
+    saveState();
+    render();
+  }
+};
+el('kirkeInput').onblur = () => { el('kirkeInput').value = String(state.kirkePct); };
+
+el('atpSelect').onchange = () => {
+  state = normalizeConfig({ ...state, atpMonthlyKr: Number(el('atpSelect').value) });
+  saveState();
+  render();
+};
+
+el('pensionInput').oninput = () => {
+  const v = Number(el('pensionInput').value);
+  if (Number.isFinite(v) && v >= 0 && v <= 50) {
+    state = normalizeConfig({ ...state, pensionPct: v });
+    saveState();
+    render();
+  }
+};
+el('pensionInput').onblur = () => { el('pensionInput').value = String(state.pensionPct); };
+
+el('extraDeductInput').oninput = () => {
+  const v = Number(el('extraDeductInput').value);
+  if (Number.isFinite(v) && v >= 0 && v <= 50000) {
+    state = normalizeConfig({ ...state, extraDeductionMonthlyKr: v });
+    saveState();
+    render();
+  }
+};
+el('extraDeductInput').onblur = () => { el('extraDeductInput').value = String(state.extraDeductionMonthlyKr); };
+
+el('amExemptBtn').onclick = () => {
+  state = normalizeConfig({ ...state, amExempt: !state.amExempt });
+  saveState();
+  render();
+};
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateSalary(state);
+  const m = res.monthlyAligned;
+  const a = res.annual;
+  const text = t.summaryTemplate
+    .replaceAll('{year}', String(state.taxYear))
+    .replaceAll('{dir}', state.direction === 'gross' ? t.dirGross : t.dirNet)
+    .replaceAll('{grossMo}', formatKrFromOre(m.grossOre, code))
+    .replaceAll('{grossYr}', formatKrFromOre(a.grossOre, code))
+    .replaceAll('{atpMo}', formatKrFromOre(m.atpOre, code))
+    .replaceAll('{amMo}', formatKrFromOre(m.amBidragOre, code))
+    .replaceAll('{incTaxMo}', formatKrFromOre(m.incomeTaxOre, code))
+    .replaceAll('{effPct}', formatPct(res.effectiveTaxRatePct, code))
+    .replaceAll('{netMo}', formatKrFromOre(m.netOre, code))
+    .replaceAll('{netYr}', formatKrFromOre(a.netOre, code));
+  const ok = await copyTextWithFallback(text);
+  showToast(ok ? t.copied : t.copyFailed);
+};
+
+el('exportCsv').onclick = () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateSalary(state);
+  const m = res.monthlyAligned;
+  const a = res.annual;
+  const rows = [
+    [t.colItem, t.colMonth, t.colYear],
+    [t.rowGross, (m.grossOre / 100).toFixed(2), (a.grossOre / 100).toFixed(2)],
+    [t.rowAtp, (m.atpOre / 100).toFixed(2), (a.atpOre / 100).toFixed(2)],
+    ...(a.pensionOre > 0 ? [[t.rowPension, (m.pensionOre / 100).toFixed(2), (a.pensionOre / 100).toFixed(2)]] : []),
+    [t.rowAmBasis, (m.amBasisOre / 100).toFixed(2), (a.amBasisOre / 100).toFixed(2)],
+    [t.rowAm, (m.amBidragOre / 100).toFixed(2), (a.amBidragOre / 100).toFixed(2)],
+    [t.rowPersonal, (m.personligIndkomstOre / 100).toFixed(2), (a.personligIndkomstOre / 100).toFixed(2)],
+    [t.rowBund, (m.bundskatOre / 100).toFixed(2), (a.bundskatOre / 100).toFixed(2)],
+    [t.rowKommune.replaceAll('{pct}', String(state.kommunePct)), (m.kommuneskatOre / 100).toFixed(2), (a.kommuneskatOre / 100).toFixed(2)],
+    ...(state.kirkeskat ? [[t.rowKirke.replaceAll('{pct}', String(state.kirkePct)), (m.kirkeskatOre / 100).toFixed(2), (a.kirkeskatOre / 100).toFixed(2)]] : []),
+    ...(state.taxYear === 2026 ? [[t.rowMellem, (m.mellemskatOre / 100).toFixed(2), (a.mellemskatOre / 100).toFixed(2)]] : []),
+    [t.rowTop.replaceAll('{pct}', state.taxYear === 2026 ? '7.5' : '15.0'), (m.topskatOre / 100).toFixed(2), (a.topskatOre / 100).toFixed(2)],
+    ...(state.taxYear === 2026 ? [[t.rowToptop, (m.toptopskatOre / 100).toFixed(2), (a.toptopskatOre / 100).toFixed(2)]] : []),
+    [t.rowNet, (m.netOre / 100).toFixed(2), (a.netOre / 100).toFixed(2)]
+  ];
+  const csv = '\uFEFF' + rows.map(r => r.map(csvSafeCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.setAttribute('href', url);
+  link.setAttribute('download', `dk-lon-netto-${state.taxYear}.csv`);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t.csvExported);
+};
+
+el('printBtn').onclick = () => window.print();
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    const ok = await copyTextWithFallback(summary);
+    showToast(ok ? t.shareCopied : t.shareFailed);
+  };
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'dk-lon-netto-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

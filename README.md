@@ -1,5 +1,7 @@
 # DK Net Salary & Tax (`dk-lon-netto`)
 
+[Open the app](https://peterkuo.github.io/dk-lon-netto/)
+
 An offline-first Danish payroll & net salary calculator (**Nettoløn**) implementing Denmark's 2025 and 2026 Skattestyrelsen / Skatteministeriet tax rules, including the 2026 personal tax reform (**Mellemskat**, **Topskat**, and **Toptopskat**).
 
 > **Region scope:** Built specifically for **Denmark (`DK`)** employment payroll estimation. All calculations run 100% locally on your device in integer øre with zero data upload.

@@ -97,9 +97,10 @@
             </div>
             <div class="stepper">
               <button id="amountDown" type="button" aria-label="-1,000 kr">−1k</button>
-              <input id="amountInput" size="1" type="number" inputmode="numeric" min="0" max="50000000" step="500" value="45000" dir="ltr">
+              <input id="amountInput" size="1" type="number" inputmode="decimal" min="0" max="50000000" step="0.01" value="45000" dir="ltr">
               <button id="amountUp" type="button" aria-label="+1,000 kr">+1k</button>
             </div>
+            <div id="amountError" class="amount-error" role="alert" hidden></div>
             <div class="preset-row" role="group" aria-label="Salary presets">
               <button type="button" class="preset-btn" data-preset="32000">32k</button>
               <button type="button" class="preset-btn" data-preset="45000">45k</button>
@@ -148,11 +149,11 @@
               <div class="seg-row-2">
                 <div class="field">
                   <label for="pensionInput" class="label" data-text="pensionLabel">Employee Pension (% before AM)</label>
-                  <input id="pensionInput" size="1" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="0" dir="ltr">
+                  <input id="pensionInput" size="1" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="0" dir="ltr">
                 </div>
                 <div class="field">
                   <label for="extraDeductInput" class="label" data-text="extraDeductLabel">Extra Ligningsmæssige Fradrag (kr./mo)</label>
-                  <input id="extraDeductInput" size="1" type="number" inputmode="numeric" min="0" max="50000" step="100" value="0" dir="ltr">
+                  <input id="extraDeductInput" size="1" type="number" inputmode="numeric" min="0" max="50000" step="1" value="0" dir="ltr">
                 </div>
               </div>
               <button id="amExemptBtn" type="button" class="check-btn" aria-pressed="false">

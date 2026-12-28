@@ -781,6 +781,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   .print-header span { font-size: 0.86rem; color: #556359; }
   .card { border: 1px solid #ccc; box-shadow: none; break-inside: avoid; margin-bottom: 10px; }
 }
+
+body.amount-blocked :is(.mobile-hero-bar,#panelPayslip) { display: none !important }
+.amount-error { font-size: .9rem; line-height: 1.45; background: #fff1d5; color: #733607; padding: 8px 10px; border-radius: 8px; overflow-wrap: anywhere }
+@media print { [hidden] { display: none !important; } }
+#amountInput[aria-invalid="true"] { outline: 2px solid #a43c1a }
+input[aria-invalid="true"] { outline: 2px solid #a43c1a }
 </style>
 </head>
 <body>
@@ -856,9 +862,10 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
             </div>
             <div class="stepper">
               <button id="amountDown" type="button" aria-label="-1,000 kr">−1k</button>
-              <input id="amountInput" size="1" type="number" inputmode="numeric" min="0" max="50000000" step="500" value="45000" dir="ltr">
+              <input id="amountInput" size="1" type="number" inputmode="decimal" min="0" max="50000000" step="0.01" value="45000" dir="ltr">
               <button id="amountUp" type="button" aria-label="+1,000 kr">+1k</button>
             </div>
+            <div id="amountError" class="amount-error" role="alert" hidden></div>
             <div class="preset-row" role="group" aria-label="Salary presets">
               <button type="button" class="preset-btn" data-preset="32000">32k</button>
               <button type="button" class="preset-btn" data-preset="45000">45k</button>
@@ -907,11 +914,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
               <div class="seg-row-2">
                 <div class="field">
                   <label for="pensionInput" class="label" data-text="pensionLabel">Employee Pension (% before AM)</label>
-                  <input id="pensionInput" size="1" type="number" inputmode="decimal" min="0" max="50" step="0.5" value="0" dir="ltr">
+                  <input id="pensionInput" size="1" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="0" dir="ltr">
                 </div>
                 <div class="field">
                   <label for="extraDeductInput" class="label" data-text="extraDeductLabel">Extra Ligningsmæssige Fradrag (kr./mo)</label>
-                  <input id="extraDeductInput" size="1" type="number" inputmode="numeric" min="0" max="50000" step="100" value="0" dir="ltr">
+                  <input id="extraDeductInput" size="1" type="number" inputmode="numeric" min="0" max="50000" step="1" value="0" dir="ltr">
                 </div>
               </div>
               <button id="amExemptBtn" type="button" class="check-btn" aria-pressed="false">
@@ -1088,7 +1095,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1471,7 +1478,7 @@ function normalizeConfig(input = {}) {
   const taxYear = Number(input.taxYear) === 2025 ? 2025 : 2026;
   const period = input.period === 'annual' ? 'annual' : 'monthly';
   const direction = input.direction === 'net' ? 'net' : 'gross';
-  const amountKr = Math.round(clampNumber(input.amountKr, 0, MAX_ANNUAL_KR, 45000));
+  const amountKr = toOre(clampNumber(input.amountKr, 0, MAX_ANNUAL_KR, 45000)) / 100;
   const kommunePct = Number(clampNumber(input.kommunePct, 15, 35, TAX_YEARS[taxYear].defaultKommuneskatPct).toFixed(2));
   const kirkeskat = Boolean(input.kirkeskat);
   const kirkePct = Number(clampNumber(input.kirkePct, 0, 3, TAX_YEARS[taxYear].defaultKirkeskatPct).toFixed(2));
@@ -1630,21 +1637,26 @@ function computeForwardAnnualOre(grossAnnualOre, cfg) {
 }
 
 function solveGrossFromTargetNet(targetNetAnnualOre, cfg) {
-  const target = Math.max(0, Math.min(MAX_ANNUAL_ORE, Math.round(targetNetAnnualOre)));
-  if (target === 0) return computeForwardAnnualOre(0, cfg);
-
-  let lo = target;
-  let hi = Math.min(MAX_ANNUAL_ORE * 3, Math.max(target * 3, 1_000_000));
-  while (hi < MAX_ANNUAL_ORE * 3 && computeForwardAnnualOre(hi, cfg).annual.netOre < target) {
-    hi = Math.min(MAX_ANNUAL_ORE * 3, hi * 2);
-  }
+  const target = Math.max(0, Math.round(targetNetAnnualOre));
+  const period = cfg.period === 'annual' ? 1 : 12;
+  const unit = period;
+  let lo = 0;
+  let hi = Math.floor(MAX_ANNUAL_ORE / unit);
+  const forward = gross => computeForwardAnnualOre(gross * unit, cfg);
+  const meets = r => {
+    const m = r.monthly;
+    const aligned = m.grossOre - m.atpOre - m.pensionOre - m.amBidragOre - m.incomeTaxOre;
+    return r.annual.netOre >= target && (period === 1 || aligned * 12 >= target);
+  };
+  if (target === 0) return forward(0);
+  if (!meets(forward(hi))) return {unreachable:true};
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const res = computeForwardAnnualOre(mid, cfg);
-    if (res.annual.netOre >= target) hi = mid;
+    if (meets(forward(mid))) hi = mid;
     else lo = mid + 1;
   }
-  return computeForwardAnnualOre(lo, cfg);
+  const result = forward(lo);
+  return meets(result) ? result : {unreachable:true};
 }
 
 function evaluateSalary(input = {}) {
@@ -1652,10 +1664,14 @@ function evaluateSalary(input = {}) {
   const mult = cfg.period === 'annual' ? 1 : 12;
   const inputAnnualOre = toOre(cfg.amountKr) * mult;
 
+  if (inputAnnualOre > MAX_ANNUAL_ORE || Number(input.amountKr) > MAX_ANNUAL_KR) {
+    return {config:cfg, unreachable:true};
+  }
   const result = cfg.direction === 'net'
     ? solveGrossFromTargetNet(inputAnnualOre, cfg)
     : computeForwardAnnualOre(inputAnnualOre, cfg);
 
+  if (result.unreachable) return {config:cfg, unreachable:true};
   // Align monthly remainder cleanly so monthly net + monthly tax + monthly ATP + monthly pension === monthly gross
   const m = result.monthly;
   const mGross = cfg.period === 'monthly' && cfg.direction === 'gross' ? toOre(cfg.amountKr) : m.grossOre;
@@ -1930,6 +1946,56 @@ function render() {
     btn.textContent = val >= 1_000_000 ? (val / 1_000_000).toFixed(2).replace(/\.00$/, '') + 'M' : Math.round(val / 1000) + 'k';
   }
 
+  const limits = {
+  "amountInput": [
+    0,
+    50000000,
+    2
+  ],
+  "kommuneInput": [
+    15,
+    35,
+    2
+  ],
+  "kirkeInput": [
+    0,
+    3,
+    2
+  ],
+  "pensionInput": [
+    0,
+    50,
+    1
+  ],
+  "extraDeductInput": [
+    0,
+    50000,
+    0
+  ]
+};
+
+    let fieldError = '';
+    for (const [id, [min, max, digits]] of Object.entries(limits)) {
+      const input = el(id);
+      const value = input.value.trim().replace(',', '.');
+      const invalid = !input.disabled && (!/^\d+(?:\.\d+)?$/.test(value)
+        || (value.split('.')[1]?.length || 0) > digits || Number(value) < min || Number(value) > max);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !fieldError) {
+        const label = input.labels?.[0]?.textContent.trim() || id;
+        const hint = document.documentElement.lang.startsWith('en') ? 'Check' : 'Kontrollér feltet';
+        fieldError = hint + ' · ' + label + ' · ' + min + '–' + max + (digits ? ' · Δ ' + 10 ** -digits : ' · Δ 1');
+      }
+    }
+    const amountIssue = Boolean(fieldError || res.unreachable);
+  document.body.classList.toggle('amount-blocked', amountIssue);
+  el('amountError').hidden = !amountIssue;
+  for (const button of document.querySelectorAll('#copySummary,#copyBtn,#copySummaryBtn,#exportCsv,#exportCsvBtn,#printBtn,#tabPayslip,#tabSchedule,#tabBreakdown')) button.disabled = amountIssue;
+  if (amountIssue) {
+    el('amountError').textContent = fieldError || (document.documentElement.lang.startsWith('da') ? "Kontrollér beløbet. Målet kan ikke beregnes inden for grænsen på 50.000.000 kr. i årsløn før skat." : "Check the amount. No result is available within the DKK 50,000,000 annual gross limit.");
+    for (const item of document.querySelectorAll('#heroOutput,#mhValue,#mNet,#valNet,#grossMonthlyOut,#netMonthly')) item.textContent = '—';
+    return;
+  }
   // Hero & Mobile Bar
   const isNetDir = state.direction === 'net';
   const heroLabel = isNetDir ? t.heroLabelNet : t.heroLabelGross;
@@ -1941,8 +2007,8 @@ function render() {
 
   el('heroLabel').textContent = heroLabel;
   el('mhLabel').textContent = heroLabel;
-  el('heroOutput').textContent = formatKrFromOre(heroValOre, code);
-  el('mhValue').textContent = formatKrFromOre(heroValOre, code);
+  el('heroOutput').textContent = formatKrFromOre(heroValOre, code, true);
+  el('mhValue').textContent = formatKrFromOre(heroValOre, code, true);
   el('heroUnit').textContent = heroUnit;
   el('bracketPill').textContent = brLabel;
   el('mhBracketPill').textContent = brLabel;
@@ -1978,8 +2044,8 @@ function render() {
   el('legDeduct').hidden = (a.atpOre + a.pensionOre) === 0;
 
   // Payslip Waterfall Table
-  el('mGross').textContent = formatKrFromOre(m.grossOre, code);
-  el('aGross').textContent = formatKrFromOre(a.grossOre, code);
+  el('mGross').textContent = formatKrFromOre(m.grossOre, code, true);
+  el('aGross').textContent = formatKrFromOre(a.grossOre, code, true);
   el('mAtp').textContent = formatKrFromOre(m.atpOre, code);
   el('aAtp').textContent = formatKrFromOre(a.atpOre, code);
 
@@ -2094,9 +2160,10 @@ for (const btn of document.querySelectorAll('[data-year]')) {
 
 for (const btn of document.querySelectorAll('[data-period]')) {
   btn.onclick = () => {
+    if (document.body.classList.contains('amount-blocked')) return;
     const nextPeriod = btn.dataset.period;
     if (nextPeriod === state.period) return;
-    const nextAmount = nextPeriod === 'annual' ? state.amountKr * 12 : Math.round(state.amountKr / 12);
+    const nextAmount = nextPeriod === 'annual' ? state.amountKr * 12 : Math.round(state.amountKr * 100 / 12) / 100;
     state = normalizeConfig({ ...state, period: nextPeriod, amountKr: nextAmount });
     saveState();
     render();
@@ -2130,8 +2197,9 @@ el('amountInput').oninput = () => {
   if (raw === '') { updateAmount(0); return; }
   const v = Number(raw);
   if (Number.isFinite(v) && v >= 0) updateAmount(v);
+  else render();
 };
-el('amountInput').onblur = () => { el('amountInput').value = String(state.amountKr); };
+el('amountInput').onblur = () => { if (!el('amountInput').value || !el('amountInput').validity.valid) return; el('amountInput').value = String(state.amountKr); };
 
 for (const btn of document.querySelectorAll('[data-preset]')) {
   btn.onclick = () => {
@@ -2141,10 +2209,11 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
 }
 
 el('loadSampleBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
   state = normalizeConfig({ ...DEFAULT_STATE });
   saveState();
   render();
-  showToast(messages[currentLang()].sampleLoaded);
+  showToast(messages[currentLang()].sampleLoaded, { durationMs: 4200, canUndo: true });
 };
 
 el('kommuneInput').oninput = () => {
@@ -2153,9 +2222,9 @@ el('kommuneInput').oninput = () => {
     state = normalizeConfig({ ...state, kommunePct: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('kommuneInput').onblur = () => { el('kommuneInput').value = String(state.kommunePct); };
+el('kommuneInput').onblur = () => { el('kommuneInput').value = String(state.kommunePct); render(); };
 
 for (const btn of document.querySelectorAll('[data-muni]')) {
   btn.onclick = () => {
@@ -2179,9 +2248,9 @@ el('kirkeInput').oninput = () => {
     state = normalizeConfig({ ...state, kirkePct: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('kirkeInput').onblur = () => { el('kirkeInput').value = String(state.kirkePct); };
+el('kirkeInput').onblur = () => { el('kirkeInput').value = String(state.kirkePct); render(); };
 
 el('atpSelect').onchange = () => {
   state = normalizeConfig({ ...state, atpMonthlyKr: Number(el('atpSelect').value) });
@@ -2195,9 +2264,9 @@ el('pensionInput').oninput = () => {
     state = normalizeConfig({ ...state, pensionPct: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('pensionInput').onblur = () => { el('pensionInput').value = String(state.pensionPct); };
+el('pensionInput').onblur = () => { el('pensionInput').value = String(state.pensionPct); render(); };
 
 el('extraDeductInput').oninput = () => {
   const v = Number(el('extraDeductInput').value);
@@ -2205,9 +2274,9 @@ el('extraDeductInput').oninput = () => {
     state = normalizeConfig({ ...state, extraDeductionMonthlyKr: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('extraDeductInput').onblur = () => { el('extraDeductInput').value = String(state.extraDeductionMonthlyKr); };
+el('extraDeductInput').onblur = () => { el('extraDeductInput').value = String(state.extraDeductionMonthlyKr); render(); };
 
 el('amExemptBtn').onclick = () => {
   state = normalizeConfig({ ...state, amExempt: !state.amExempt });
@@ -2224,8 +2293,8 @@ el('copySummary').onclick = async () => {
   const text = t.summaryTemplate
     .replaceAll('{year}', String(state.taxYear))
     .replaceAll('{dir}', state.direction === 'gross' ? t.dirGross : t.dirNet)
-    .replaceAll('{grossMo}', formatKrFromOre(m.grossOre, code))
-    .replaceAll('{grossYr}', formatKrFromOre(a.grossOre, code))
+    .replaceAll('{grossMo}', formatKrFromOre(m.grossOre, code, true))
+    .replaceAll('{grossYr}', formatKrFromOre(a.grossOre, code, true))
     .replaceAll('{atpMo}', formatKrFromOre(m.atpOre, code))
     .replaceAll('{amMo}', formatKrFromOre(m.amBidragOre, code))
     .replaceAll('{incTaxMo}', formatKrFromOre(m.incomeTaxOre, code))

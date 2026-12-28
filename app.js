@@ -226,6 +226,56 @@ function render() {
     btn.textContent = val >= 1_000_000 ? (val / 1_000_000).toFixed(2).replace(/\.00$/, '') + 'M' : Math.round(val / 1000) + 'k';
   }
 
+  const limits = {
+  "amountInput": [
+    0,
+    50000000,
+    2
+  ],
+  "kommuneInput": [
+    15,
+    35,
+    2
+  ],
+  "kirkeInput": [
+    0,
+    3,
+    2
+  ],
+  "pensionInput": [
+    0,
+    50,
+    1
+  ],
+  "extraDeductInput": [
+    0,
+    50000,
+    0
+  ]
+};
+
+    let fieldError = '';
+    for (const [id, [min, max, digits]] of Object.entries(limits)) {
+      const input = el(id);
+      const value = input.value.trim().replace(',', '.');
+      const invalid = !input.disabled && (!/^\d+(?:\.\d+)?$/.test(value)
+        || (value.split('.')[1]?.length || 0) > digits || Number(value) < min || Number(value) > max);
+      input.setAttribute('aria-invalid', String(invalid));
+      if (invalid && !fieldError) {
+        const label = input.labels?.[0]?.textContent.trim() || id;
+        const hint = document.documentElement.lang.startsWith('en') ? 'Check' : 'Kontrollér feltet';
+        fieldError = hint + ' · ' + label + ' · ' + min + '–' + max + (digits ? ' · Δ ' + 10 ** -digits : ' · Δ 1');
+      }
+    }
+    const amountIssue = Boolean(fieldError || res.unreachable);
+  document.body.classList.toggle('amount-blocked', amountIssue);
+  el('amountError').hidden = !amountIssue;
+  for (const button of document.querySelectorAll('#copySummary,#copyBtn,#copySummaryBtn,#exportCsv,#exportCsvBtn,#printBtn,#tabPayslip,#tabSchedule,#tabBreakdown')) button.disabled = amountIssue;
+  if (amountIssue) {
+    el('amountError').textContent = fieldError || (document.documentElement.lang.startsWith('da') ? "Kontrollér beløbet. Målet kan ikke beregnes inden for grænsen på 50.000.000 kr. i årsløn før skat." : "Check the amount. No result is available within the DKK 50,000,000 annual gross limit.");
+    for (const item of document.querySelectorAll('#heroOutput,#mhValue,#mNet,#valNet,#grossMonthlyOut,#netMonthly')) item.textContent = '—';
+    return;
+  }
   // Hero & Mobile Bar
   const isNetDir = state.direction === 'net';
   const heroLabel = isNetDir ? t.heroLabelNet : t.heroLabelGross;
@@ -237,8 +287,8 @@ function render() {
 
   el('heroLabel').textContent = heroLabel;
   el('mhLabel').textContent = heroLabel;
-  el('heroOutput').textContent = formatKrFromOre(heroValOre, code);
-  el('mhValue').textContent = formatKrFromOre(heroValOre, code);
+  el('heroOutput').textContent = formatKrFromOre(heroValOre, code, true);
+  el('mhValue').textContent = formatKrFromOre(heroValOre, code, true);
   el('heroUnit').textContent = heroUnit;
   el('bracketPill').textContent = brLabel;
   el('mhBracketPill').textContent = brLabel;
@@ -274,8 +324,8 @@ function render() {
   el('legDeduct').hidden = (a.atpOre + a.pensionOre) === 0;
 
   // Payslip Waterfall Table
-  el('mGross').textContent = formatKrFromOre(m.grossOre, code);
-  el('aGross').textContent = formatKrFromOre(a.grossOre, code);
+  el('mGross').textContent = formatKrFromOre(m.grossOre, code, true);
+  el('aGross').textContent = formatKrFromOre(a.grossOre, code, true);
   el('mAtp').textContent = formatKrFromOre(m.atpOre, code);
   el('aAtp').textContent = formatKrFromOre(a.atpOre, code);
 
@@ -390,9 +440,10 @@ for (const btn of document.querySelectorAll('[data-year]')) {
 
 for (const btn of document.querySelectorAll('[data-period]')) {
   btn.onclick = () => {
+    if (document.body.classList.contains('amount-blocked')) return;
     const nextPeriod = btn.dataset.period;
     if (nextPeriod === state.period) return;
-    const nextAmount = nextPeriod === 'annual' ? state.amountKr * 12 : Math.round(state.amountKr / 12);
+    const nextAmount = nextPeriod === 'annual' ? state.amountKr * 12 : Math.round(state.amountKr * 100 / 12) / 100;
     state = normalizeConfig({ ...state, period: nextPeriod, amountKr: nextAmount });
     saveState();
     render();
@@ -426,8 +477,9 @@ el('amountInput').oninput = () => {
   if (raw === '') { updateAmount(0); return; }
   const v = Number(raw);
   if (Number.isFinite(v) && v >= 0) updateAmount(v);
+  else render();
 };
-el('amountInput').onblur = () => { el('amountInput').value = String(state.amountKr); };
+el('amountInput').onblur = () => { if (!el('amountInput').value || !el('amountInput').validity.valid) return; el('amountInput').value = String(state.amountKr); };
 
 for (const btn of document.querySelectorAll('[data-preset]')) {
   btn.onclick = () => {
@@ -437,10 +489,11 @@ for (const btn of document.querySelectorAll('[data-preset]')) {
 }
 
 el('loadSampleBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
   state = normalizeConfig({ ...DEFAULT_STATE });
   saveState();
   render();
-  showToast(messages[currentLang()].sampleLoaded);
+  showToast(messages[currentLang()].sampleLoaded, { durationMs: 4200, canUndo: true });
 };
 
 el('kommuneInput').oninput = () => {
@@ -449,9 +502,9 @@ el('kommuneInput').oninput = () => {
     state = normalizeConfig({ ...state, kommunePct: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('kommuneInput').onblur = () => { el('kommuneInput').value = String(state.kommunePct); };
+el('kommuneInput').onblur = () => { el('kommuneInput').value = String(state.kommunePct); render(); };
 
 for (const btn of document.querySelectorAll('[data-muni]')) {
   btn.onclick = () => {
@@ -475,9 +528,9 @@ el('kirkeInput').oninput = () => {
     state = normalizeConfig({ ...state, kirkePct: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('kirkeInput').onblur = () => { el('kirkeInput').value = String(state.kirkePct); };
+el('kirkeInput').onblur = () => { el('kirkeInput').value = String(state.kirkePct); render(); };
 
 el('atpSelect').onchange = () => {
   state = normalizeConfig({ ...state, atpMonthlyKr: Number(el('atpSelect').value) });
@@ -491,9 +544,9 @@ el('pensionInput').oninput = () => {
     state = normalizeConfig({ ...state, pensionPct: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('pensionInput').onblur = () => { el('pensionInput').value = String(state.pensionPct); };
+el('pensionInput').onblur = () => { el('pensionInput').value = String(state.pensionPct); render(); };
 
 el('extraDeductInput').oninput = () => {
   const v = Number(el('extraDeductInput').value);
@@ -501,9 +554,9 @@ el('extraDeductInput').oninput = () => {
     state = normalizeConfig({ ...state, extraDeductionMonthlyKr: v });
     saveState();
     render();
-  }
+  } else render();
 };
-el('extraDeductInput').onblur = () => { el('extraDeductInput').value = String(state.extraDeductionMonthlyKr); };
+el('extraDeductInput').onblur = () => { el('extraDeductInput').value = String(state.extraDeductionMonthlyKr); render(); };
 
 el('amExemptBtn').onclick = () => {
   state = normalizeConfig({ ...state, amExempt: !state.amExempt });
@@ -520,8 +573,8 @@ el('copySummary').onclick = async () => {
   const text = t.summaryTemplate
     .replaceAll('{year}', String(state.taxYear))
     .replaceAll('{dir}', state.direction === 'gross' ? t.dirGross : t.dirNet)
-    .replaceAll('{grossMo}', formatKrFromOre(m.grossOre, code))
-    .replaceAll('{grossYr}', formatKrFromOre(a.grossOre, code))
+    .replaceAll('{grossMo}', formatKrFromOre(m.grossOre, code, true))
+    .replaceAll('{grossYr}', formatKrFromOre(a.grossOre, code, true))
     .replaceAll('{atpMo}', formatKrFromOre(m.atpOre, code))
     .replaceAll('{amMo}', formatKrFromOre(m.amBidragOre, code))
     .replaceAll('{incTaxMo}', formatKrFromOre(m.incomeTaxOre, code))

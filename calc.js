@@ -101,7 +101,7 @@ function normalizeConfig(input = {}) {
   const taxYear = Number(input.taxYear) === 2025 ? 2025 : 2026;
   const period = input.period === 'annual' ? 'annual' : 'monthly';
   const direction = input.direction === 'net' ? 'net' : 'gross';
-  const amountKr = Math.round(clampNumber(input.amountKr, 0, MAX_ANNUAL_KR, 45000));
+  const amountKr = toOre(clampNumber(input.amountKr, 0, MAX_ANNUAL_KR, 45000)) / 100;
   const kommunePct = Number(clampNumber(input.kommunePct, 15, 35, TAX_YEARS[taxYear].defaultKommuneskatPct).toFixed(2));
   const kirkeskat = Boolean(input.kirkeskat);
   const kirkePct = Number(clampNumber(input.kirkePct, 0, 3, TAX_YEARS[taxYear].defaultKirkeskatPct).toFixed(2));
@@ -260,21 +260,26 @@ function computeForwardAnnualOre(grossAnnualOre, cfg) {
 }
 
 function solveGrossFromTargetNet(targetNetAnnualOre, cfg) {
-  const target = Math.max(0, Math.min(MAX_ANNUAL_ORE, Math.round(targetNetAnnualOre)));
-  if (target === 0) return computeForwardAnnualOre(0, cfg);
-
-  let lo = target;
-  let hi = Math.min(MAX_ANNUAL_ORE * 3, Math.max(target * 3, 1_000_000));
-  while (hi < MAX_ANNUAL_ORE * 3 && computeForwardAnnualOre(hi, cfg).annual.netOre < target) {
-    hi = Math.min(MAX_ANNUAL_ORE * 3, hi * 2);
-  }
+  const target = Math.max(0, Math.round(targetNetAnnualOre));
+  const period = cfg.period === 'annual' ? 1 : 12;
+  const unit = period;
+  let lo = 0;
+  let hi = Math.floor(MAX_ANNUAL_ORE / unit);
+  const forward = gross => computeForwardAnnualOre(gross * unit, cfg);
+  const meets = r => {
+    const m = r.monthly;
+    const aligned = m.grossOre - m.atpOre - m.pensionOre - m.amBidragOre - m.incomeTaxOre;
+    return r.annual.netOre >= target && (period === 1 || aligned * 12 >= target);
+  };
+  if (target === 0) return forward(0);
+  if (!meets(forward(hi))) return {unreachable:true};
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const res = computeForwardAnnualOre(mid, cfg);
-    if (res.annual.netOre >= target) hi = mid;
+    if (meets(forward(mid))) hi = mid;
     else lo = mid + 1;
   }
-  return computeForwardAnnualOre(lo, cfg);
+  const result = forward(lo);
+  return meets(result) ? result : {unreachable:true};
 }
 
 function evaluateSalary(input = {}) {
@@ -282,10 +287,14 @@ function evaluateSalary(input = {}) {
   const mult = cfg.period === 'annual' ? 1 : 12;
   const inputAnnualOre = toOre(cfg.amountKr) * mult;
 
+  if (inputAnnualOre > MAX_ANNUAL_ORE || Number(input.amountKr) > MAX_ANNUAL_KR) {
+    return {config:cfg, unreachable:true};
+  }
   const result = cfg.direction === 'net'
     ? solveGrossFromTargetNet(inputAnnualOre, cfg)
     : computeForwardAnnualOre(inputAnnualOre, cfg);
 
+  if (result.unreachable) return {config:cfg, unreachable:true};
   // Align monthly remainder cleanly so monthly net + monthly tax + monthly ATP + monthly pension === monthly gross
   const m = result.monthly;
   const mGross = cfg.period === 'monthly' && cfg.direction === 'gross' ? toOre(cfg.amountKr) : m.grossOre;
