@@ -1,0 +1,69 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "DK-DKK-GROSS: Strict non-negative DKK annual gross salary parser (0.00..50000000.00, 2 decimal places / øre, ungrouped, unsigned)",
+      "regional": true
+    },
+    "annualGrossField": {
+      "kind": "field",
+      "basis": "Annual gross employment salary in DKK (0.00..50000000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "municipalRateField": {
+      "kind": "field",
+      "basis": "Danish kommuneskat municipal rate percentage (22.00..28.00, <=2dp)",
+      "regional": true
+    },
+    "churchTaxField": {
+      "kind": "field",
+      "basis": "Optional Danish kirkeskat church tax percentage (0.00..2.00, <=2dp)",
+      "regional": true
+    },
+    "atpModeField": {
+      "kind": "field",
+      "basis": "Employee ATP mode enum (none / full / part78 / part39)",
+      "regional": true
+    },
+    "includeJobfradragField": {
+      "kind": "field",
+      "basis": "Optional 2026 jobfradrag enum (false / true)",
+      "regional": true
+    },
+    "mellemskatCliff": {
+      "kind": "boundary",
+      "basis": "2026 Mellemskat threshold at incAfterAm DKK 641,200 (gross DKK 696,956.52): <=641,200 -> 0; >641,200 -> +7.5%",
+      "regional": true
+    },
+    "topskatCliff": {
+      "kind": "boundary",
+      "basis": "2026 Topskat threshold at incAfterAm DKK 777,900 (gross DKK 845,543.48): <=777,900 -> 0; >777,900 -> +7.5%",
+      "regional": true
+    },
+    "toptopskatCliff": {
+      "kind": "boundary",
+      "basis": "2026 Toptopskat threshold at incAfterAm DKK 2,592,700 (gross DKK 2,818,152.17): <=2,592,700 -> 0; >2,592,700 -> +5.0%",
+      "regional": true
+    }
+  }
+}

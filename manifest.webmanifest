@@ -1,22 +1,29 @@
 {
-  "name": "DK Net Salary & Tax",
-  "short_name": "DK Net Salary",
-  "lang": "en",
-  "start_url": "./",
+  "name": "DK Net Salary & Tax (Denmark)",
+  "short_name": "DK Net Salary 2026",
+  "description": "Calculate Denmark 2026 Skattereform net salary (Nettoløn): 8% AM-bidrag, optional ATP, Personfradrag (54,100 kr), Beskæftigelsesfradrag (max 63,300 kr), Bundskat (12.01%), Kommuneskat, Kirkeskat, Mellemskat (+7.5%), Topskat (+7.5%), and Toptopskat (+5%) offline.",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#b91c1c",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

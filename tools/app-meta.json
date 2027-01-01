@@ -1,0 +1,68 @@
+{
+  "slug": "dk-lon-netto",
+  "region": "DK",
+  "modelFamily": "M18",
+  "defaultLang": "da",
+  "themeColor": "#b91c1c",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "DK Net Salary & Tax (Denmark)",
+  "displayNameZh": "丹麥 AM-bidrag 與實領薪資",
+  "shortName": "DK Net Salary 2026",
+  "descriptionEn": "Calculate Denmark 2026 Skattereform net salary (Nettoløn): 8% AM-bidrag, optional ATP, Personfradrag (54,100 kr), Beskæftigelsesfradrag (max 63,300 kr), Bundskat (12.01%), Kommuneskat, Kirkeskat, Mellemskat (+7.5%), Topskat (+7.5%), and Toptopskat (+5%) offline.",
+  "langs": ["da", "en", "zh-TW"],
+  "presets": {
+    "low50k": {
+      "annualGrossDkk": "50000.00",
+      "municipalRatePct": "25.07",
+      "churchTaxPct": "0.00",
+      "atpMode": "none",
+      "includeJobfradrag": "false"
+    },
+    "mid500k": {
+      "annualGrossDkk": "500000.00",
+      "municipalRatePct": "25.07",
+      "churchTaxPct": "0.00",
+      "atpMode": "none",
+      "includeJobfradrag": "false"
+    },
+    "mellem800k": {
+      "annualGrossDkk": "800000.00",
+      "municipalRatePct": "25.07",
+      "churchTaxPct": "0.00",
+      "atpMode": "none",
+      "includeJobfradrag": "false"
+    },
+    "top1m": {
+      "annualGrossDkk": "1000000.00",
+      "municipalRatePct": "25.07",
+      "churchTaxPct": "0.00",
+      "atpMode": "none",
+      "includeJobfradrag": "false"
+    }
+  },
+  "directoryNames": {
+    "en": "DK Net Salary & Tax (Denmark)",
+    "zh-TW": "丹麥 AM-bidrag 與實領薪資",
+    "zh-CN": "丹麦 AM-bidrag 与实领薪资",
+    "ja": "デンマーク手取り給与・税金計算",
+    "ko": "덴마크 실수령액·세금 계산기",
+    "es": "Salario Neto e Impuestos (Dinamarca)",
+    "pt": "Salário Líquido e Impostos (Dinamarca)",
+    "fr": "Salaire Net & Impôts (Danemark)",
+    "de": "Nettolohn & Steuer (Dänemark)",
+    "it": "Stipendio Netto e Tasse (Danimarca)",
+    "ru": "Зарплата нетто и налоги (Дания)",
+    "tr": "Net Maaş ve Vergi (Danimarka)",
+    "ar": "صافي الراتب والضرائب (الدنمارك)",
+    "hi": "डेनमार्क शुद्ध वेतन और कर",
+    "bn": "ডেনমার্ক নিট বেতন ও কর",
+    "id": "Gaji Bersih & Pajak (Denmark)",
+    "vi": "Lương Thực Lĩnh & Thuế (Đan Mạch)",
+    "th": "เงินเดือนสุทธิและภาษี (เดนมาร์ก)"
+  },
+  "lawScopeZh": "丹麥 2026 Skattereform 個人所得稅改革（8% AM-bidrag、選用 ATP、個人免稅額 54,100 kr、就業扣除上限 63,300 kr、選用 Jobfradrag 上限 3,100 kr、Bundskat 12.01%、地方稅 25.07%、教會稅、Mellemskat +7.5% > 641,200、Topskat +7.5% > 777,900、Toptopskat +5% > 2,592,700）之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "丹麥 2026 稅改實領薪資（AM-bidrag、Mellemskat、Topskat、Toptopskat 與地方稅）即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（月實領、年總稅額、有效稅率）與完整明細",
+  "phoneReasonZh": "行動裝置快速試算丹麥 2026 稅改後之月實領薪資、三級累進州稅與地方稅",
+  "desktopReasonZh": "桌面瀏覽器核對丹麥 Skattestyrelsen 2026 官方稅率、扣除額明細並匯出 CSV 或列印 A4 存檔"
+}

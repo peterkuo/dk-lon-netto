@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "dk-lon-netto",
+  "defaultLang": "da",
+  "accent": "#b91c1c",
+  "accentSoft": "#fef2f2",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "ba2f80b819dce2354fbacb7ea9617710d0efa5d40d1d05506f52ad32ccaa0107",
+    "site.js": "28705ce8b8b781d3f69b4d3e96796da1c8e632792fbb9074c894017f0ea7f314",
+    "download.js": "b32e82d17740abf4b9d40c2fa8f88bc6884a99779d4a00b0b88a48371b03d11d",
+    "style.css": "5a6c8a1730b69ee704306ce666df4b452930e2cb09b3f3e3f8326e9b115a6dbf"
+  }
+}

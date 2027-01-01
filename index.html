@@ -1,333 +1,227 @@
 <!doctype html>
-<html lang="en" data-region="DK">
+<html lang="da" data-region="DK">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="Denmark payroll &amp; net salary calculator: 8% AM-bidrag, ATP, Kommuneskat, Bundskat (12.01%), 2026 Mellemskat/Topskat/Toptopskat reform, Personfradrag &amp; Beskæftigelsesfradrag.">
+  <meta name="theme-color" content="#b91c1c">
+  <meta name="description" content="Calculate Denmark 2026 Skattereform net salary (Nettoløn): 8% AM-bidrag, optional ATP, Personfradrag (54,100 kr), Beskæftigelsesfradrag (max 63,300 kr), Bundskat (12.01%), Kommuneskat, Kirkeskat, Mellemskat (+7.5%), Topskat (+7.5%), and Toptopskat (+5%) offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="DK Net Salary &amp; Tax">
-  <meta property="og:description" content="Calculate Danish net salary (Nettoløn), 8% AM-bidrag, ATP, Kommuneskat, and 2026 tax reform brackets 100% offline.">
-  <title>DK Net Salary &amp; Tax</title>
+  <meta property="og:title" content="DK Nettoløn &amp; Skat 2026 (Skattereform)">
+  <meta property="og:description" content="Offline Denmark 2026 net salary &amp; tax reform calculator: AM-bidrag 8%, Bundskat, Kommuneskat, Mellemskat, Topskat, Toptopskat.">
+  <title>DK Nettoløn &amp; Skat 2026 (Skattereform)</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://taione.goatcounter.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icons/app-192.png">
+  <link rel="icon" href="./icons/app-192.png" sizes="192x192" type="image/png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-shell.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
-  <script defer src="./versions.js"></script>
   <!-- /web:head -->
 </head>
 <body>
-  <main>
+  <a class="skip-link" href="#main" data-text="skipToMain">Spring til beregner</a>
+  <main id="main">
     <header class="topbar">
       <div class="brand">
         <div class="title-row">
-          <strong id="appTitle">DK Net Salary &amp; Tax</strong>
-          <span class="region-badge" data-text="regionBadge" dir="ltr">DK</span>
+          <svg class="brand-ico" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="2" width="20" height="20" rx="5"></rect>
+            <path d="M9 2v20M2 12h20" fill="none"></path>
+          </svg>
+          <strong data-text="appName">DK Nettoløn &amp; Skat 2026</strong>
         </div>
-        <span class="ver-wrap" dir="ltr">
-          <small id="version"></small>
-          <small class="beta-tag">· Beta</small>
-          <small class="byline">by TaiOne</small>
-        </span>
+        <span class="sub" data-text="appSub">2026 Skattereform · 8% AM-bidrag · Mellemskat / Topskat / Toptopskat</span>
       </div>
-      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      <div class="top-actions">
+        <label class="sr-only" for="langSelect" data-text="langLabel">Sprog</label>
+        <select id="langSelect" class="lang-select" aria-label="Sprog">
+          <option value="da" selected>Dansk</option>
+          <option value="en">EN</option>
+          <option value="zh-TW">繁體中文</option>
+        </select>
+        <a id="offline" class="btn-ghost" href="./offline.html" download="dk-lon-netto-offline.html" data-text="offlineSave" data-title="offlineTitle">Offline-version</a>
+        <button id="aboutBtn" type="button" class="btn-ghost" data-text="about">Om</button>
+      </div>
     </header>
 
-    <div id="lawReviewBanner" class="review-banner" role="status" hidden>
-      <span id="reviewBannerText"></span>
-      <span class="review-source" dir="ltr" data-text="reviewOfficialLink">skat.dk</span>
+    <div class="law-banner" role="note">
+      <span class="law-pill" data-text="lawBadge">DK 2026: 8% AM · Personfradrag 54.100 kr · Besk.fradrag maks 63.300 kr · Mellem &gt;641.200 · Top &gt;777.900 · Toptop &gt;2.592.700</span>
     </div>
 
-    <div class="mobile-hero-bar" aria-live="polite">
-      <div class="mh-left">
-        <span id="mhLabel" class="mh-label">Estimated Net Salary</span>
-        <strong id="mhValue" class="num" dir="ltr">0 kr.</strong>
-      </div>
-      <div class="mh-right">
-        <span id="mhEffPill" class="pill-mini num" dir="ltr">Eff. 0%</span>
-        <span id="mhBracketPill" class="pill-mini pill-accent">Bundskat</span>
-      </div>
-    </div>
+    <div id="alertHost" class="alert-host" aria-live="polite"></div>
 
-    <nav class="mobile-tabs" role="tablist" aria-label="Views">
-      <button id="tabCalc" type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-text="tabCalc">Calculate</button>
-      <button id="tabPayslip" type="button" role="tab" aria-selected="false" aria-controls="panelPayslip" data-text="tabPayslip">Payslip &amp; Brackets</button>
-    </nav>
+    <section class="mobile-summary-strip" aria-label="Lønoversigt">
+      <div class="ms-item"><span data-text="msNetMo">Netto / md.</span><strong id="msNetMoVal">27,113 kr</strong></div>
+      <div class="ms-item"><span data-text="msTaxYr">Skat / år</span><strong id="msTaxYrVal">174,638 kr</strong></div>
+      <div class="ms-item"><span data-text="msEff">Eff. skat</span><strong id="msEffVal">34.93%</strong></div>
+    </section>
 
-    <div class="workspace">
-      <section id="panelCalc" class="left-col is-active" aria-labelledby="tabCalc">
-        <div class="card controls-card">
-          <div class="seg-row-2">
-            <div class="field">
-              <span class="label" data-text="taxYearLabel">Tax Year</span>
-              <div class="seg-pair" role="group">
-                <button type="button" class="seg-btn" data-year="2026" aria-pressed="true" data-text="year2026">2026 Reform</button>
-                <button type="button" class="seg-btn" data-year="2025" aria-pressed="false" data-text="year2025">2025</button>
-              </div>
-            </div>
-            <div class="field">
-              <span class="label" data-text="periodLabel">Input Period</span>
-              <div class="seg-pair" role="group">
-                <button type="button" class="seg-btn" data-period="monthly" aria-pressed="true" data-text="periodMonthly">Monthly</button>
-                <button type="button" class="seg-btn" data-period="annual" aria-pressed="false" data-text="periodAnnual">Annual</button>
-              </div>
-            </div>
+    <div class="calc-grid">
+      <section class="panel inputs-panel" aria-labelledby="inputsHeading">
+        <div class="section-head">
+          <h1 id="inputsHeading" data-text="inputsHeading">Bruttoløn &amp; Skattesatser (2026)</h1>
+          <button id="resetBtn" type="button" class="btn-sm" data-text="resetBtn">Nulstil</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Hurtige scenarier">
+          <button type="button" class="chip" data-preset="low50k" data-text="presetLow50k">50k · Fri</button>
+          <button type="button" class="chip" data-preset="mid500k" data-text="presetMid500k">500k · Bund</button>
+          <button type="button" class="chip" data-preset="mellem800k" data-text="presetMellem800k">800k · Mellem</button>
+          <button type="button" class="chip" data-preset="top1m" data-text="presetTop1m">1M · Top</button>
+        </div>
+
+        <div class="fields-grid">
+          <div class="field field-wide">
+            <label for="annualGrossDkk" data-text="lblGross">Årlig bruttoløn (DKK)</label>
+            <input id="annualGrossDkk" name="annualGrossDkk" type="text" inputmode="decimal" autocomplete="off" value="500000.00">
+            <small class="hint" data-text="hintGross">Årlig lønindkomst før skat (0–50.000.000 kr, uden tusindtalsseparator, maks 2 decimaler).</small>
           </div>
-
           <div class="field">
-            <span class="label" data-text="dirLabel">Direction</span>
-            <div class="seg-pair" role="group">
-              <button type="button" class="seg-btn" data-dir="gross" aria-pressed="true" data-text="dirGross">Gross → Net</button>
-              <button type="button" class="seg-btn" data-dir="net" aria-pressed="false" data-text="dirNet">Target Net → Gross</button>
-            </div>
+            <label for="municipalRatePct" data-text="lblMuni">Kommuneskat (%)</label>
+            <input id="municipalRatePct" name="municipalRatePct" type="text" inputmode="decimal" autocomplete="off" value="25.07">
+            <small class="hint" data-text="hintMuni">22.00–28.00% (landsgennemsnit 2026: 25.07%; København: 23.39%).</small>
           </div>
-
           <div class="field">
-            <div class="label-row">
-              <label for="amountInput" id="salaryLabel" class="label" data-text="salaryLabelGrossMonthly">Gross Monthly Salary (DKK)</label>
-              <button id="loadSampleBtn" type="button" class="link-btn" data-text="loadSampleBtn">Load Sample</button>
-            </div>
-            <div class="stepper">
-              <button id="amountDown" type="button" aria-label="-1,000 kr">−1k</button>
-              <input id="amountInput" size="1" type="number" inputmode="decimal" min="0" max="50000000" step="0.01" value="45000" dir="ltr">
-              <button id="amountUp" type="button" aria-label="+1,000 kr">+1k</button>
-            </div>
-            <div id="amountError" class="amount-error" role="alert" hidden></div>
-            <div class="preset-row" role="group" aria-label="Salary presets">
-              <button type="button" class="preset-btn" data-preset="32000">32k</button>
-              <button type="button" class="preset-btn" data-preset="45000">45k</button>
-              <button type="button" class="preset-btn" data-preset="60000">60k</button>
-              <button type="button" class="preset-btn" data-preset="75000">75k</button>
-              <button type="button" class="preset-btn" data-preset="95000">95k</button>
-            </div>
+            <label for="churchTaxPct" data-text="lblChurch">Kirkeskat (%)</label>
+            <input id="churchTaxPct" name="churchTaxPct" type="text" inputmode="decimal" autocomplete="off" value="0.00">
+            <small class="hint" data-text="hintChurch">0.00–2.00% (0.00% hvis ikke medlem; landsgennemsnit ~0.68%).</small>
           </div>
-
-          <div class="field">
-            <div class="label-row">
-              <label for="kommuneInput" class="label" data-text="kommuneLabel">Kommuneskat (%)</label>
-              <span id="kommuneHint" class="muted num" dir="ltr">25.05%</span>
-            </div>
-            <div class="kommune-row">
-              <input id="kommuneInput" size="1" type="number" inputmode="decimal" min="15" max="35" step="0.01" value="25.05" dir="ltr">
-              <div class="preset-row kommune-presets" role="group">
-                <button type="button" class="preset-btn" data-muni="avg" data-text="kommuneAvg">Avg 25.05%</button>
-                <button type="button" class="preset-btn" data-muni="kbh" data-text="kommuneKbh">Kbh 23.39%</button>
-                <button type="button" class="preset-btn" data-muni="aarhus" data-text="kommuneAarhus">Aarhus 24.52%</button>
-                <button type="button" class="preset-btn" data-muni="odense" data-text="kommuneOdense">Odense 25.50%</button>
-              </div>
-            </div>
+          <div class="field field-wide">
+            <label for="atpMode" data-text="lblAtp">ATP-bidrag (lønmodtagerdel)</label>
+            <select id="atpMode" name="atpMode">
+              <option value="none" data-text="optAtpNone" selected>Ingen / efter ATP (0 kr)</option>
+              <option value="full" data-text="optAtpFull">Fuldtid (1.188 kr/år)</option>
+              <option value="part78" data-text="optAtp78">78–116 t/md (792 kr/år)</option>
+              <option value="part39" data-text="optAtp39">39–77 t/md (396 kr/år)</option>
+            </select>
+            <small class="hint" data-text="hintAtp">Fratrækkes før 8% AM-bidrag. Standard 0 kr antager bruttoløn efter ATP.</small>
           </div>
-
-          <div class="toggle-row">
-            <button id="kirkeToggle" type="button" class="check-btn" aria-pressed="false">
-              <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
-              <span data-text="kirkeskatLabel">Include Kirkeskat (Church Tax)</span>
-            </button>
-            <input id="kirkeInput" size="1" type="number" inputmode="decimal" min="0" max="3" step="0.01" value="0.88" aria-label="Kirkeskat %" dir="ltr">
+          <div class="field field-wide">
+            <label for="includeJobfradrag" data-text="lblJob">Jobfradrag (2026 valgfrit)</label>
+            <select id="includeJobfradrag" name="includeJobfradrag">
+              <option value="false" data-text="optJobNo" selected>Ekskl. jobfradrag</option>
+              <option value="true" data-text="optJobYes">Inkl. jobfradrag (maks 3.100)</option>
+            </select>
+            <small class="hint" data-text="hintJob">4,5% af AM-grundlag over 235.200 kr (maks 3.100 kr). Ligningsmæssigt fradrag.</small>
           </div>
+        </div>
 
-          <details class="adv-details">
-            <summary data-text="advancedSummary">ATP, Pension &amp; Deductions (Optional)</summary>
-            <div class="adv-body">
-              <div class="field">
-                <label for="atpSelect" class="label" data-text="atpLabel">ATP Employee Share (kr./mo)</label>
-                <select id="atpSelect">
-                  <option value="99">99 kr./md. (≥ 117 hrs)</option>
-                  <option value="66">66 kr./md. (78–116 hrs)</option>
-                  <option value="33">33 kr./md. (39–77 hrs)</option>
-                  <option value="0">0 kr./md. (&lt; 39 hrs / exempt)</option>
-                </select>
-              </div>
-              <div class="seg-row-2">
-                <div class="field">
-                  <label for="pensionInput" class="label" data-text="pensionLabel">Employee Pension (% before AM)</label>
-                  <input id="pensionInput" size="1" type="number" inputmode="decimal" min="0" max="50" step="0.1" value="0" dir="ltr">
-                </div>
-                <div class="field">
-                  <label for="extraDeductInput" class="label" data-text="extraDeductLabel">Extra Ligningsmæssige Fradrag (kr./mo)</label>
-                  <input id="extraDeductInput" size="1" type="number" inputmode="numeric" min="0" max="50000" step="1" value="0" dir="ltr">
-                </div>
-              </div>
-              <button id="amExemptBtn" type="button" class="check-btn" aria-pressed="false">
-                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
-                <span data-text="amExemptLabel">Under 18 AM-bidrag exempt (2026 rule)</span>
-              </button>
-            </div>
-          </details>
+        <div class="storage-bar">
+          <label class="toggle-label">
+            <input id="saveToggle" type="checkbox">
+            <span data-text="saveToggle">Gem i denne browser</span>
+          </label>
+          <div class="clear-controls">
+            <button id="clearSavedBtn" type="button" class="btn-sm" hidden data-text="clearSaved">Ryd gemte data</button>
+            <button id="confirmClearBtn" type="button" class="btn-sm btn-danger" hidden data-text="confirmClear">Bekræft rydning?</button>
+            <button id="cancelClearBtn" type="button" class="btn-sm" hidden data-text="cancelBtn">Annuller</button>
+          </div>
         </div>
       </section>
 
-      <section id="panelPayslip" class="right-col" aria-labelledby="tabPayslip">
-        <div class="print-header">
-          <strong id="printTitle">DK Net Salary &amp; Tax</strong>
-          <span id="printSub">Denmark Payroll Estimate · 2026 Skat Rules</span>
+      <section class="panel results-panel" aria-labelledby="resultsHeading">
+        <div class="section-head">
+          <h2 id="resultsHeading" data-text="resultsHeading">Nettoløn &amp; Skatteberegning (2026)</h2>
+          <div class="action-row">
+            <button id="copyBtn" type="button" class="btn-sm" data-text="copyBtn">Kopiér</button>
+            <button id="csvBtn" type="button" class="btn-sm" data-text="csvBtn">Eksportér CSV</button>
+            <button id="shareBtn" type="button" class="btn-sm" data-text="shareBtn">Del</button>
+            <button id="printBtn" type="button" class="btn-sm" data-text="printBtn">Print A4</button>
+          </div>
         </div>
 
-        <article class="card hero-card" aria-live="polite">
-          <div class="hero-top">
-            <span id="heroLabel" class="label">Estimated Net Salary</span>
-            <span id="bracketPill" class="status-pill">Bundskat (12.01%)</span>
-          </div>
-          <div class="hero-main">
-            <output id="heroOutput" class="num" dir="ltr">0 kr.</output>
-            <span id="heroUnit" class="hero-unit">/ month</span>
-          </div>
-          <div class="hero-meta">
-            <span id="heroSub" class="muted num" dir="ltr"></span>
-            <div class="hero-pills">
-              <span id="effRatePill" class="pill-mini num" dir="ltr">Eff. tax 0%</span>
-              <span id="margRatePill" class="pill-mini num" dir="ltr">Marginal 0%</span>
-            </div>
-          </div>
+        <div id="statusBanner" class="status-banner" role="status" aria-live="polite"></div>
 
-          <div class="share-bar" aria-hidden="true">
-            <div id="barNet" class="bar-seg seg-net"></div>
-            <div id="barTax" class="bar-seg seg-tax"></div>
-            <div id="barAm" class="bar-seg seg-am"></div>
-            <div id="barDeduct" class="bar-seg seg-deduct"></div>
+        <div class="kpi-grid">
+          <div class="kpi kpi-primary">
+            <span class="kpi-label" data-text="kpiNetAnnual">Årlig nettoløn</span>
+            <strong id="kpiNetAnnualVal" class="kpi-value">325,361.59 kr</strong>
           </div>
-          <div class="bar-legend">
-            <span><i class="dot seg-net"></i><span data-text="segNet">Net Pay</span> <b id="pctNet" class="num" dir="ltr">0%</b></span>
-            <span><i class="dot seg-tax"></i><span data-text="segTax">Income Tax</span> <b id="pctTax" class="num" dir="ltr">0%</b></span>
-            <span><i class="dot seg-am"></i><span data-text="segAm">AM-bidrag (8%)</span> <b id="pctAm" class="num" dir="ltr">0%</b></span>
-            <span id="legDeduct"><i class="dot seg-deduct"></i><span data-text="segDeduct">ATP &amp; Pension</span> <b id="pctDeduct" class="num" dir="ltr">0%</b></span>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiNetMonthly">Månedlig nettoløn</span>
+            <strong id="kpiNetMonthlyVal" class="kpi-value">27,113.47 kr</strong>
           </div>
-        </article>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiTotalTax">Samlet skat + AM</span>
+            <strong id="kpiTotalTaxVal" class="kpi-value">174,638.41 kr</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label" data-text="kpiEffRate">Effektiv skatteprocent</span>
+            <strong id="kpiEffRateVal" class="kpi-value">34.93%</strong>
+          </div>
+        </div>
 
-        <article class="card payslip-card">
-          <div class="payslip-head">
-            <h2 class="card-subtitle" data-text="payslipTitle">Payslip Breakdown</h2>
-            <span id="yearBadge" class="pill-mini" dir="ltr">2026</span>
-          </div>
-          <table class="payslip-table">
-            <thead>
-              <tr>
-                <th data-text="colItem">Line Item</th>
-                <th class="num" data-text="colMonth">Monthly</th>
-                <th class="num" data-text="colYear">Annual</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td data-text="rowGross">Bruttoløn (Gross)</td><td id="mGross" class="num" dir="ltr">0</td><td id="aGross" class="num" dir="ltr">0</td></tr>
-              <tr><td data-text="rowAtp">− ATP-bidrag</td><td id="mAtp" class="num" dir="ltr">0</td><td id="aAtp" class="num" dir="ltr">0</td></tr>
-              <tr id="trPension" hidden><td data-text="rowPension">− Eget pensionsbidrag</td><td id="mPension" class="num" dir="ltr">0</td><td id="aPension" class="num" dir="ltr">0</td></tr>
-              <tr class="sub-row"><td data-text="rowAmBasis">= AM-grundlag</td><td id="mAmBasis" class="num" dir="ltr">0</td><td id="aAmBasis" class="num" dir="ltr">0</td></tr>
-              <tr><td data-text="rowAm">− AM-bidrag (8%)</td><td id="mAm" class="num" dir="ltr">0</td><td id="aAm" class="num" dir="ltr">0</td></tr>
-              <tr class="sub-row"><td data-text="rowPersonal">= Personlig indkomst</td><td id="mPersonal" class="num" dir="ltr">0</td><td id="aPersonal" class="num" dir="ltr">0</td></tr>
-              <tr><td data-text="rowBund">− Bundskat (12.01%)</td><td id="mBund" class="num" dir="ltr">0</td><td id="aBund" class="num" dir="ltr">0</td></tr>
-              <tr><td id="lblKommune">− Kommuneskat (25.05%)</td><td id="mKommune" class="num" dir="ltr">0</td><td id="aKommune" class="num" dir="ltr">0</td></tr>
-              <tr id="trKirke" hidden><td id="lblKirke">− Kirkeskat (0.88%)</td><td id="mKirke" class="num" dir="ltr">0</td><td id="aKirke" class="num" dir="ltr">0</td></tr>
-              <tr id="trMellem" hidden><td data-text="rowMellem">− Mellemskat (7.5%)</td><td id="mMellem" class="num" dir="ltr">0</td><td id="aMellem" class="num" dir="ltr">0</td></tr>
-              <tr id="trTop" hidden><td id="lblTop">− Topskat (7.5%)</td><td id="mTop" class="num" dir="ltr">0</td><td id="aTop" class="num" dir="ltr">0</td></tr>
-              <tr id="trToptop" hidden><td data-text="rowToptop">− Toptopskat (5%)</td><td id="mToptop" class="num" dir="ltr">0</td><td id="aToptop" class="num" dir="ltr">0</td></tr>
-              <tr class="net-row"><td data-text="rowNet">= Nettoløn udbetalt</td><td id="mNet" class="num" dir="ltr">0</td><td id="aNet" class="num" dir="ltr">0</td></tr>
-            </tbody>
-          </table>
+        <div class="breakdown-block">
+          <h3 data-text="breakdownHeading">Detaljeret 2026 skatteopgørelse (årlig)</h3>
+          <dl class="kv-list">
+            <div><dt data-text="rowGross">Årlig bruttoløn</dt><dd id="rowGrossVal">—</dd></div>
+            <div><dt data-text="rowAtp">ATP-bidrag (lønmodtager)</dt><dd id="rowAtpVal">—</dd></div>
+            <div><dt data-text="rowAmBasis">AM-grundlag</dt><dd id="rowAmBasisVal">—</dd></div>
+            <div><dt data-text="rowAm">AM-bidrag (8%)</dt><dd id="rowAmVal">—</dd></div>
+            <div><dt data-text="rowIncAfterAm">Personlig indkomst (efter AM)</dt><dd id="rowIncAfterAmVal">—</dd></div>
+            <div><dt data-text="rowPerson">Personfradrag (2026)</dt><dd id="rowPersonVal">54,100.00 kr</dd></div>
+            <div><dt data-text="rowEmpDed">Beskæftigelsesfradrag (12,75%)</dt><dd id="rowEmpDedVal">—</dd></div>
+            <div><dt data-text="rowJobDed">Jobfradrag (valgfrit)</dt><dd id="rowJobDedVal">—</dd></div>
+            <div><dt data-text="rowBund">Bundskat (12,01%)</dt><dd id="rowBundVal">—</dd></div>
+            <div><dt data-text="rowMellem">Mellemskat (+7,5% &gt; 641.200)</dt><dd id="rowMellemVal">—</dd></div>
+            <div><dt data-text="rowTop">Topskat (+7,5% &gt; 777.900)</dt><dd id="rowTopVal">—</dd></div>
+            <div><dt data-text="rowToptop">Toptopskat (+5,0% &gt; 2.592.700)</dt><dd id="rowToptopVal">—</dd></div>
+            <div><dt data-text="rowMuniChurch">Kommune- &amp; kirkeskat</dt><dd id="rowMuniChurchVal">—</dd></div>
+            <div><dt data-text="rowTotalTax">Samlet skat + AM-bidrag</dt><dd id="rowTotalTaxVal">—</dd></div>
+            <div><dt data-text="rowNetAnnual">Årlig nettoløn udbetalt</dt><dd id="rowNetAnnualVal">—</dd></div>
+            <div><dt data-text="rowNetMonthly">Månedlig nettoløn (÷ 12)</dt><dd id="rowNetMonthlyVal">—</dd></div>
+          </dl>
+        </div>
 
-          <div class="allowance-strip">
-            <span class="strip-title" data-text="deductionsTitle">Applied Annual Allowances (Fradrag)</span>
-            <div class="allowance-grid">
-              <div class="al-cell"><span data-text="dedPerson">Personfradrag</span><strong id="alPerson" class="num" dir="ltr">0</strong></div>
-              <div class="al-cell"><span data-text="dedBesk">Beskæftigelsesfradrag</span><strong id="alBesk" class="num" dir="ltr">0</strong></div>
-              <div class="al-cell"><span data-text="dedJob">Jobfradrag</span><strong id="alJob" class="num" dir="ltr">0</strong></div>
-              <div id="alExtraCell" class="al-cell" hidden><span data-text="dedExtra">Extra</span><strong id="alExtra" class="num" dir="ltr">0</strong></div>
-            </div>
+        <p id="toastStatus" class="toast-status" role="status" aria-live="polite"></p>
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <div class="section-head">
+            <label for="manualCopyArea" data-text="manualCopyLabel">Udklipsholder blokeret — markér og kopiér teksten herunder:</label>
+            <button id="closeManualCopyBtn" type="button" class="btn-sm" data-text="close">Luk</button>
           </div>
-
-          <div class="brackets-strip">
-            <span id="thresholdsTitle" class="strip-title">2026 State Bracket Thresholds (after AM-bidrag)</span>
-            <div id="bracketMeters" class="bracket-list"></div>
-          </div>
-        </article>
+          <textarea id="manualCopyArea" readonly rows="4"></textarea>
+        </div>
       </section>
     </div>
 
-    <div class="action-row">
-      <button id="copySummary" type="button" class="btn-secondary">
-        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-        <span data-text="copySummary">Copy Summary</span>
-      </button>
-      <button id="exportCsv" type="button" class="btn-secondary">
-        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        <span data-text="exportCsv">Export CSV</span>
-      </button>
-      <button id="printBtn" type="button" class="btn-secondary">
-        <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-        <span data-text="printBtn">Print / A4</span>
-      </button>
-      <button id="resetBtn" type="button" class="btn-ghost" data-text="resetBtn">Reset</button>
-    </div>
-
-    <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    <section class="panel sources-panel" aria-labelledby="sourcesHeading">
+      <h2 id="sourcesHeading" data-text="sourcesHeading">Lovgrundlag (2026) &amp; Afgrænsning</h2>
+      <p class="caveat" data-text="caveatText"></p>
+      <ul class="source-list">
+        <li><a href="https://skm.dk/tal-og-metode/satser/satser-og-beloebsgraenser-i-lovgivningen/personskatteloven" target="_blank" rel="noopener noreferrer">Skatteministeriet (SKM.dk) — Beløbsgrænser i personskatteloven 2026 (Mellemskat, Topskat, Toptopskat, Personfradrag)</a></li>
+        <li><a href="https://skat.dk/hjaelp/satser" target="_blank" rel="noopener noreferrer">Skattestyrelsen (Skat.dk) — Skattesatser og fradrag 2026 (AM-bidrag 8%, Bundskat 12,01%, Kommuneskat, ATP)</a></li>
+      </ul>
+    </section>
   </main>
 
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
-      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
-      <button id="close" aria-label="Close">×</button>
-    </form>
-    <div class="dialog-controls">
-      <div class="lang-wrap">
-        <label for="language" class="sr-only" data-text="language">Language</label>
-        <select id="language" aria-label="Language"></select>
-      </div>
-      <button id="share" type="button" data-text="share">Share</button>
+  <dialog id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="dialog-head">
+      <h2 id="aboutTitle" data-text="about">Om</h2>
+      <button id="closeAboutBtn" type="button" class="btn-sm" data-text="close">Luk</button>
     </div>
-
-    <section class="help-section">
-      <h3 data-text="rulesHeading">Denmark 2025–2026 Tax Rules</h3>
-      <p data-text="rulesNote1"></p>
-      <p data-text="rulesNote2"></p>
-    </section>
-
-    <section class="help-section">
-      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
-      <p data-text="regionNotice"></p>
-    </section>
-
+    <p data-text="aboutBody"></p>
+    <p class="meta-line">Rule Set: <code>dk-skattereform-2026</code> · <span id="activeVersion">v003</span> · <a href="./LICENSE" dir="ltr">MIT License</a> · <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer">webApps</a></p>
     <!-- web:install -->
-    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
-    <p data-text="browserUpdates"></p>
-    <span id="updateStatus" role="status"></span>
-    <a id="offline" href="./offline.html" download="dk-lon-netto.html">
-      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
-    </a>
-    <p data-text="downloadHelp"></p>
-    <details id="versions">
-      <summary data-text="pastTitle">Version history</summary>
-      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
-      <p data-text="pastHint"></p>
-      <p id="versionNotice" role="status" hidden></p>
-      <ul id="pastVersions"></ul>
-      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
-    </details>
-    <h3>iPhone / iPad</h3>
-    <p data-text="installApple"></p>
-    <h3>Android</h3>
-    <p data-text="installAndroid"></p>
+    <div class="update-row">
+      <span data-text="browserUpdates">Automatiske onlineopdateringer</span>
+      <button id="update" type="button" class="btn-sm" hidden data-text="checkUpdate">Søg efter opdateringer</button>
+      <span id="updateStatus" role="status" aria-live="polite"></span>
+    </div>
+    <div id="versions" hidden>
+      <p id="versionNotice"></p>
+      <div id="pastVersions"></div>
+      <button id="allVersions" type="button" class="btn-sm" hidden></button>
+    </div>
     <!-- /web:install -->
-
-    <footer>
-      <p data-text="author"></p>
-      <div class="footer-links">
-        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
-        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=dk-lon-netto&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
-        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
-      </div>
-    </footer>
   </dialog>
-
-  <div id="toast" popover="manual" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
-  </div>
 </body>
 </html>

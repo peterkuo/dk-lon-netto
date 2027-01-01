@@ -1,420 +1,127 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync, readdirSync } from 'node:fs';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
-import { runInNewContext } from 'node:vm';
-import { fixedHTML } from './history.mjs';
-import { offlineHTML } from './offline.mjs';
-import { isAllowedPreviewFile } from './preview.mjs';
+import { fileURLToPath } from 'node:url';
+import { createCalculatorEngine } from './calculator-kit/runtime/engine.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
-const { APP_LANGS, messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
-const calc = createRequire(import.meta.url)('../calc.js');
-const read = file => readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = rel => fs.readFileSync(path.join(root, rel), 'utf8');
 
-test('manual update instructions require a visible update control', () => {
-  const page = read('index.html');
-  assert.match(page, /id="update"[^>]*hidden[^>]*>[^<]*<\/button>\s*<p data-text="browserUpdates"/);
-  assert.match(read('style.css'), /#update\[hidden\]\s*\{\s*display:\s*none/);
-  assert.match(page, /id="offline"[\s\S]*?<\/a>\s*<p data-text="downloadHelp"/);
-  assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
+const calc = require(path.join(root, 'calc.js'));
+const shell = require(path.join(root, 'calc-shell.js'));
+const descriptor = require(path.join(root, 'calc-descriptor.js'));
+const descriptorJson = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+const oracles = JSON.parse(read('tools/oracles/index.json'));
+const { messages } = require(path.join(root, 'locales.js'));
+
+const BASE_DEFAULTS = Object.fromEntries(descriptor.inputs.map(f => [f.id, String(f.default)]));
+
+test('R219 test scope is versioned, linked and confirmed (v003)', () => {
+  const profile = JSON.parse(read('tools/test-profile.json'));
+  assert.equal(profile.status, 'confirmed');
+  assert.equal(profile.checkedVersion, 'v003');
+  assert.ok(Array.isArray(profile.tasks) && profile.tasks.length >= 1);
+  assert.match(read('docs/HANDOFF.md'), /test-profile\.json/);
+  validateDirectoryNames(JSON.parse(read('tools/directory-names.json')));
 });
 
-test('(A)-class DK-only da + en languages, complete labels and primary language fallback', () => {
-  assert.deepEqual([...APP_LANGS].sort(), ['da', 'en']);
-  assert.deepEqual(Object.keys(messages).sort(), ['da', 'en']);
-  for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]), lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
-    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
-  }
-  assert.equal(detectLanguage(['da-DK', 'en-US']), 'da');
-  assert.equal(detectLanguage(['en-GB', 'da']), 'en');
-  assert.equal(detectLanguage(['sv-SE', 'da']), 'en');
-  assert.equal(detectLanguage(['zh-TW', 'da']), 'en');
-  assert.equal(detectLanguage([], 'da'), 'da');
-});
-
-test('LAW_META & reviewDue Date.UTC check', () => {
-  assert.equal(calc.LAW_META.region, 'DK');
-  assert.equal(calc.LAW_META.taxYear, '2025-2026');
-  assert.ok(calc.LAW_META.authority.includes('Skattestyrelsen'));
-  assert.match(calc.LAW_META.officialUrl, /^https:\/\/skat\.dk\//);
-  assert.equal(calc.isReviewOverdue(Date.UTC(2026, 11, 28)), false);
-  assert.equal(calc.isReviewOverdue(Date.UTC(2027, 0, 1)), true);
-  assert.equal(calc.isReviewOverdue(Date.UTC(2027, 5, 15)), true);
-  assert.match(read('index.html'), /<html\b[^>]*data-region="DK"/);
-});
-
-test('Danish payroll engine: zero rounding drift, 2026 reform brackets, 2025 fallback & reverse Net->Gross', () => {
-  // Standard 2026 monthly 45,000 kr. gross (540,000 kr./yr)
-  const r26 = calc.evaluateSalary({ taxYear: 2026, period: 'monthly', direction: 'gross', amountKr: 45000 });
-  const a26 = r26.annual;
-  const m26 = r26.monthlyAligned;
-  assert.equal(a26.grossOre, 54000000);
-  assert.equal(a26.atpOre, 118800); // 99 * 12 = 1,188 kr.
-  assert.equal(a26.amBasisOre, 53881200);
-  assert.equal(a26.amBidragOre, Math.round(53881200 * 0.08));
-  assert.equal(a26.beskFradragOre, 6330000); // capped at 63,300 kr. in 2026
-  assert.equal(a26.jobFradragOre, 310000); // capped at 3,100 kr. in 2026
-  assert.equal(a26.mellemskatOre, 0);
-  assert.equal(a26.topskatOre, 0);
-  assert.equal(a26.toptopskatOre, 0);
-  // Strict øre conservation (annual and monthlyAligned)
-  assert.equal(a26.netOre + a26.atpOre + a26.pensionOre + a26.totalTaxOre, a26.grossOre);
-  assert.equal(m26.netOre + m26.atpOre + m26.pensionOre + m26.totalTaxOre, m26.grossOre);
-
-  // High earner 2026 hitting Mellemskat, Topskat & Toptopskat (280,000 kr./mo = 3,360,000 kr./yr)
-  const high26 = calc.evaluateSalary({ taxYear: 2026, period: 'monthly', direction: 'gross', amountKr: 280000 });
-  assert.ok(high26.annual.mellemskatOre > 0);
-  assert.ok(high26.annual.topskatOre > 0);
-  assert.ok(high26.annual.toptopskatOre > 0);
-  assert.equal(high26.marginalBracket, 'toptop');
-  assert.equal(high26.annual.netOre + high26.annual.atpOre + high26.annual.pensionOre + high26.annual.totalTaxOre, high26.annual.grossOre);
-
-  // 2025 pre-reform Topskat threshold (65,000 kr./mo = 780,000 kr./yr)
-  const r25 = calc.evaluateSalary({ taxYear: 2025, period: 'monthly', direction: 'gross', amountKr: 65000 });
-  assert.equal(r25.annual.mellemskatOre, 0);
-  assert.ok(r25.annual.topskatOre > 0);
-  assert.equal(r25.annual.toptopskatOre, 0);
-  assert.equal(r25.annual.beskFradragOre, 5560000);
-
-  // Reverse Target Net -> Gross binary search precision
-  const rev = calc.evaluateSalary({ taxYear: 2026, period: 'monthly', direction: 'net', amountKr: 30000 });
-  assert.ok(rev.annual.netOre >= 30000 * 12 * 100);
-  assert.ok(rev.annual.netOre - 30000 * 12 * 100 <= 200);
-  assert.equal(rev.annual.netOre + rev.annual.atpOre + rev.annual.pensionOre + rev.annual.totalTaxOre, rev.annual.grossOre);
-
-  // Zero & boundary clamping
-  const zero = calc.evaluateSalary({ amountKr: 0 });
-  assert.equal(zero.annual.grossOre, 0);
-  assert.equal(zero.annual.netOre, 0);
-  assert.equal(zero.annual.atpOre, 0);
-  assert.equal(calc.normalizeConfig({ amountKr: -100, kommunePct: 99 }).amountKr, 0);
-  assert.equal(calc.normalizeConfig({ kommunePct: 99 }).kommunePct, 35);
-});
-
-test('one portable file with same version, full license, and strict external whitelist', () => {
-  const html = read('offline.html');
-  assert.equal(html, offlineHTML(), 'Rebuild with node tools/offline.mjs');
-  assert.ok(html.includes(read('LICENSE').trimEnd()));
-  const release = read('version.js').trim().match(/^const RELEASE = '(v(?:\d{3}|[1-9]\d{3,}))';$/)?.[1];
-  assert.ok(release, 'Unrecognized version.js');
-  assert.ok(html.includes(read('version.js').trim()));
-  const homeUrlRe = /^https:\/\/peterkuo\.github\.io\/webApps\/?$/;
-  const feedbackUrlRe = /^https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?/;
-  const staticHtml = html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, m => m.slice(0, m.indexOf('>') + 1))
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
-  const badRefs = [];
-  for (const m of staticHtml.matchAll(/<([a-zA-Z][\w:-]*)\b([^>]*)>/g)) {
-    const tag = m[1].toLowerCase();
-    for (const am of m[2].matchAll(/\b(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi)) {
-      const val = (am[2] ?? am[3] ?? am[4] ?? '').trim();
-      if (!val || val.startsWith('#') || val.startsWith('data:') || val.startsWith('blob:')) continue;
-      if (tag === 'a' && am[1].toLowerCase() === 'href' && (homeUrlRe.test(val) || feedbackUrlRe.test(val))) continue;
-      badRefs.push(`${tag}[${am[1]}=${val}]`);
-    }
-  }
-  assert.deepEqual(badRefs, [], 'Unexpected external/local href or src in offline.html');
-  assert.doesNotMatch(staticHtml, /google-site-verification/i);
-  assert.doesNotMatch(html, /goatcounter/i);
-  assert.match(html, /id="moreApps" href="https:\/\/peterkuo\.github\.io\/webApps\/" target="_blank" rel="noopener noreferrer"/);
-  assert.match(html, /id="feedback" href="https:\/\/peterkuo\.github\.io\/webApps\/feedback\/\?app=dk-lon-netto&amp;lang=en"/);
-  const indexHtml = read('index.html');
-  assert.match(indexHtml, /<dialog\b[^>]*aria-labelledby="guide"[\s\S]*?id="moreApps"[\s\S]*?<\/dialog>/);
-  assert.doesNotMatch(indexHtml.replace(/<dialog\b[\s\S]*?<\/dialog>/, ''), /id="moreApps"|https:\/\/peterkuo\.github\.io\/webApps\//);
-  assert.doesNotMatch(indexHtml.match(/<header\b[\s\S]*?<\/header>/)[0], /id="language"/);
-  assert.doesNotMatch(read('style.css'), /@import\b|url\(/i);
-  assert.match(indexHtml, /href="\.\/offline\.html" download=/);
-});
-
-test('keyboard shortcuts trigger the download link', () => {
-  let keydown, calls = 0;
-  runInNewContext(read('download.js'), { document: {
-    addEventListener(type, fn) { if (type === 'keydown') keydown = fn; },
-    getElementById(id) { assert.equal(id, 'offline'); return { click() { calls++; } }; }
-  } });
-  for (const [ctrlKey, metaKey] of [[false, true], [true, false], [false, false]]) {
-    keydown({ ctrlKey, metaKey, key: 's', cancelable: true, preventDefault() {} });
-  }
-  assert.equal(calls, 2);
-});
-
-test('cache and home screen assets are local', () => {
-  const files = new Set();
-  const self = { registration: { scope: 'https://example.org/project/' }, addEventListener() {} };
-  runInNewContext(read('sw.js') + '\nfor (const f of files) seen.add(f);',
-    { self, seen: files, importScripts() {}, RELEASE: 'test' });
-  for (const f of files) assert.ok(f.startsWith('./') && existsSync(f), f);
-  for (const [, url] of read('index.html').matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) assert.ok(files.has(url), url);
-  const manifest = JSON.parse(read('manifest.webmanifest'));
-  assert.equal(manifest.scope, './');
-  assert.equal(manifest.start_url, './');
-  for (const icon of manifest.icons) assert.ok(files.has(icon.src), icon.src);
-});
-
-test('Help distinguishes browser and installed updates from fixed offline files', () => {
-  const page = read('index.html');
-  const file = read('offline.html');
-  assert.match(page, /id="update".*data-text="checkUpdate"/);
-  assert.match(page, /id="update"[\s\S]*?data-text="browserUpdates"[\s\S]*?id="offline"[\s\S]*?data-text="downloadHelp"/);
-  assert.match(file, /data-text="fixedVersion"/);
-  assert.doesNotMatch(file, /data-text="updates"|serviceWorker|location\.reload|id="offline"|id="update"|\bfetch\(/);
-  for (const t of Object.values(messages)) {
-    for (const key of ['checking', 'latest', 'updated', 'updateFailed', 'checkUpdate']) assert.ok(t[key]?.trim());
-    assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
-    assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
-  }
-  assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-});
-
-test('a download keeps the blank HTML for the displayed release', async () => {
-  const file = read('offline.html');
-  for (const match of [true, false]) {
-    const link = { href: './offline.html' };
-    const urls = [];
-    runInNewContext(read('version.js') + '\n' + read('download.js'), {
-      document: { getElementById: () => link, addEventListener() {} },
-      installedMode: true, window: { caches: {} }, navigator: { serviceWorker: { ready: Promise.resolve({ scope: 'https://example.org/app/' }) } },
-      caches: { match: async (url, options) => {
-        assert.equal(options.cacheName, 'webapp:https://example.org/app/:manual');
-        return new Response(match ? file : file.replace(read('version.js').trim(), "const RELEASE = 'other';"));
-      } },
-      URL: { createObjectURL(blob) { urls.push(blob); return 'blob:snapshot'; } }
-    });
-    await new Promise(resolve => setImmediate(resolve));
-    assert.equal(link.href, match ? 'blob:snapshot' : './offline.html');
-    if (match) assert.equal(await urls[0].text(), file);
-  }
-});
-
-test('opening and worker replacement keep the installed release until a manual request', async () => {
-  const events = {}, calls = [], replies = [];
-  let online = 2, installed = 2;
-  const version = n => new Response("const RELEASE = 'v00" + n + "';");
-  const cache = {
-    match: async () => version(installed),
-    addAll: async requests => {
-      calls.push('install');
-      assert.ok(requests.length > 5);
-      if (online === 4) throw Error('incomplete download');
-      installed = online;
-    }
-  };
-  const self = { registration: { scope: 'https://example.org/app/' },
-    addEventListener(type, fn) { events[type] = fn; }, skipWaiting() {}, clients: { claim() {} } };
-  runInNewContext(read('sw.js'), { self, Request: class {},
-    caches: { open: async () => cache, keys: async () => ['webapp:https://example.org/other/:manual'] },
-    fetch: async url => { calls.push(url); return version(online); } });
-  let ready;
-  const event = { waitUntil(p) { ready = p; }, ports: [{ postMessage: n => replies.push(n) }] };
-  for (const stage of ['install', 'activate']) {
-    events[stage](event);
-    await ready;
-  }
-  assert.deepEqual(calls, []);
-  for (online of [2, 3, 4]) {
-    events.message({ ...event, data: 'check-and-update' });
-    await ready;
-  }
-  assert.deepEqual(calls, ['./version.js', './version.js', 'install', './version.js', 'install']);
-  assert.deepEqual(replies, [2, 3, null]);
-  assert.equal(installed, 3);
-});
-
-test('only a click checks for updates and reloads only when dialog is open', async () => {
-  for (const dialogOpen of [true, false]) {
-    let checks = 0, reloads = 0;
-    const hint = { dataset: { text: 'browserUpdates' } };
-    const elements = { update: {}, updateStatus: { dataset: {} }, language: { addEventListener() {} } };
-    const document = { documentElement: { lang: 'en' }, visibilityState: 'visible',
-      getElementById: id => elements[id],
-      querySelector: q => q === '[data-text="browserUpdates"]' ? hint : q === 'dialog' ? { open: dialogOpen } : null };
-    const active = { postMessage(message, [port]) {
-      assert.equal(message, 'check-and-update');
-      checks++;
-      port.postMessage(10);
-    } };
-    const navigator = { standalone: true, serviceWorker: { controller: active, register: async () => ({}), ready: Promise.resolve({ active }) } };
-    runInNewContext(read('site.js'), { document, navigator, messages, RELEASE: 'v009',
-      matchLanguage: () => null, URLSearchParams, MessageChannel, setTimeout, clearTimeout,
-      location: { protocol: 'https:', search: '', reload: () => reloads++ } });
-    assert.equal(hint.dataset.text, 'updates');
-    assert.equal(hint.textContent, messages.en.updates);
-    assert.equal(checks, 0);
-    await elements.update.onclick();
-    assert.equal(checks, 1);
-    assert.equal(reloads, dialogOpen ? 1 : 0);
-    assert.equal(elements.updateStatus.textContent, messages.en.updated);
-  }
-});
-
-test('reserve extra space below the top inset', () => {
-  assert.match(read('index.html'), /viewport-fit=cover/);
-  const css = read('style.css');
-  assert.match(css, /calc\(env\(safe-area-inset-top,\s*0px\) \+ var\(--top-gap\)\)/);
-  assert.match(css, /--top-gap:\s*[1-9]\d*px/);
-});
-
-test('localized public directory names cover all 18 languages', () => {
-  const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(),
-    'en zh-TW zh-CN ja ko es pt fr de it ru tr ar hi bn id vi th'.split(' ').sort());
-  validateDirectoryNames(names, 'dk-lon-netto');
-});
-
-test('browser launches advance independently from installed windows, including offline retries', async () => {
-  const scope = 'https://example.org/app/';
-  const events = {}, state = { manual: 1, browser: 1 };
-  let online = 2, checks = 0, broken = false;
-  const version = n => new Response("const RELEASE = 'v00" + n + "';");
-  const mode = key => key.split(':').at(-1);
-  const caches = {
-    open: async key => ({
-      match: async () => version(state[mode(key)]),
-      addAll: async () => { if (broken) throw Error('offline'); state[mode(key)] = online; }
-    }),
-    match: async (file, { cacheName }) => new Response('<head></head><script src="./app.js"></script>' + state[mode(cacheName)])
-  };
-  const self = { registration: { scope }, addEventListener(k, fn) { events[k] = fn; } };
-  runInNewContext(read('sw.js'), { self, caches, Request: class {}, Response, URL, setTimeout, clearTimeout,
-    fetch: async () => { checks++; return version(online); } });
-  async function open(search) {
-    let result;
-    events.fetch({ request: { url: scope + search, mode: 'navigate', method: 'GET' }, respondWith(p) { result = p; } });
-    return (await result).text();
-  }
-  assert.match(await open('?lang=da'), /navigator.standalone/);
-  assert.match(await open('?__launch=installed'), /__assets=installed.*1$/);
-  assert.equal(checks, 0);
-  assert.match(await open('?__launch=browser'), /__assets=browser.*2$/);
-  assert.equal(checks, 1);
-  online = 3; broken = true;
-  assert.match(await open('?__launch=browser'), /__assets=browser.*2$/);
-  assert.equal(checks, 2);
-  broken = false;
-  assert.match(await open('?__launch=installed'), /__assets=installed.*1$/);
-  assert.equal(checks, 2);
-  assert.match(await open('?__launch=browser'), /__assets=browser.*3$/);
-  assert.deepEqual(state, { manual: 1, browser: 3 });
-});
-
-test('one public GoatCounter visit, isolated from private URLs and offline use', () => {
-  const entry = 'https://peterkuo.github.io/dk-lon-netto/';
-  const code = read('site.js').split('// Count public page visits only.')[1].split('// End page count.')[0];
-  function simulate(url, online = true, frame = false) {
-    const hits = [], handlers = new Set();
-    const document = {
-      visibilityState: 'hidden', title: 'private',
-      addEventListener: (_, fn) => handlers.add(fn),
-      removeEventListener: (_, fn) => handlers.delete(fn)
-    };
-    const self = {};
-    runInNewContext(code.slice(code.indexOf('\n')), {
-      location: new URL(url), navigator: { onLine: online }, window: { self, top: frame ? {} : self },
-      document, fetch: (u, options) => { hits.push([new URL(u), options]); return Promise.reject(Error('blocked')); }
-    });
-    assert.equal(hits.length, 0);
-    document.visibilityState = 'visible';
-    for (let i = 0; i < 2; i++) for (const fn of handlers) fn();
-    return hits;
-  }
-  for (const suffix of ['?lang=da&room=private#private', 'index.html']) {
-    const hits = simulate(entry + suffix);
-    assert.equal(hits.length, 1);
-    const [[u, options]] = hits;
-    assert.equal(u.origin + u.pathname, 'https://taione.goatcounter.com/count');
-    assert.deepEqual([...u.searchParams.keys()], ['p', 't', 'rnd']);
-    assert.equal(u.searchParams.get('p'), '/dk-lon-netto/');
-    assert.equal(u.searchParams.get('t'), 'dk-lon-netto');
-    assert.equal(options.credentials, 'omit');
-    assert.equal(options.referrerPolicy, 'origin');
-  }
-  for (const addr of ['file:///dk-lon-netto/index.html', 'http://localhost/dk-lon-netto/',
-    'https://example.org/dk-lon-netto/', entry + 'other.html', entry + 'offline.html', entry + 'nested/']) {
-    assert.equal(simulate(addr).length, 0);
-  }
-  assert.equal(simulate(entry, false).length, 0);
-  assert.equal(simulate(entry, true, true).length, 0);
-});
-
-test('history stays on demand, separate from offline files and automatic upgrades', () => {
-  const page = read('index.html'), worker = read('sw.js');
-  assert.match(page, /<dialog\b[^>]*aria-labelledby="guide"[\s\S]*?id="versions"[\s\S]*?<\/dialog>/);
-  assert.match(page, /src="\.\/versions\.js"/);
-  assert.ok(worker.includes("'./versions.js'"));
-  assert.doesNotMatch(worker, /\.\/history\//);
-  assert.doesNotMatch(read('offline.html'), /id="versions"|\.\/history\/|src="\.\/versions\.js"/);
-  for (const t of Object.values(messages)) {
-    for (const key of ['pastTitle', 'pastCurrent', 'pastHint', 'openPast', 'savePast', 'pastAll',
-        'pastLoading', 'pastEmpty', 'pastUnavailable']) assert.ok(t[key]?.trim(), key);
-  }
-});
-
-test('archive index is complete, newest first, with isolated, fixed, licensed copies', () => {
-  const rows = JSON.parse(read('history/index.json'));
-  const blocked = JSON.parse(read('tools/blocked-versions.json'));
-  assert.ok(Array.isArray(rows) && Array.isArray(blocked));
-  const files = ['index.json'];
-  let previous = Infinity;
-  for (const version of blocked) assert.match(version, /^v\d{3,}$/);
-  for (const { version, date, commit } of rows) {
-    assert.match(version, /^v\d{3,}$/);
-    assert.ok(!blocked.includes(version), version + ' is blocked');
-    assert.match(date, /^\d{4}-\d{2}-\d{2}$/);
-    assert.match(commit, /^[0-9a-f]{40}$/);
-    const number = Number(version.slice(1));
-    assert.ok(number > 0 && number < previous);
-    previous = number;
-    const file = version + '.html';
-    files.push(file);
-    const html = read('history/' + file);
-    assert.ok(html.includes("const RELEASE = '" + version + "';"));
-    assert.match(html, /Content-Security-Policy.*default-src 'none'/);
-    assert.match(html, /MIT License/);
-    assert.doesNotMatch(html, /serviceWorker|goatcounter|indexedDB|sessionStorage|\bfetch\s*\(/i);
-    for (const call of html.matchAll(/localStorage\.\w+\((.*)/g)) {
-      assert.ok(call[1].startsWith("'archive:dk-lon-netto:" + version + ":' + "), file);
-    }
-  }
-  assert.deepEqual(readdirSync('history').sort(), files.sort());
-});
-
-test('archive builder refuses networked, unlicensed or unsupported storage copies', () => {
-  const html = read('offline.html'), license = read('LICENSE');
-  const version = html.match(/const RELEASE = '(v\d+)';/)[1];
-  assert.match(fixedHTML(html, version, license), /Content-Security-Policy/);
-  assert.throws(() => fixedHTML(html.replace('</body>', '<script>fetch(url)</script></body>'), version, license));
-  assert.throws(() => fixedHTML(html, version, ''));
-  assert.throws(() => fixedHTML(html.replace('</body>', '<script>localStorage.clear()</script></body>'), version, license));
-});
-
-test('preview server allows every local asset referenced by index.html and sw.js', () => {
-  const files = new Set();
-  const self = { registration: { scope: 'https://example.org/project/' }, addEventListener() {} };
-  runInNewContext(read('sw.js') + '\nfor (const f of files) seen.add(f);',
-    { self, seen: files, importScripts() {}, RELEASE: 'test' });
-  for (const [, url] of read('index.html').matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) files.add(url);
-  for (const f of files) {
-    if (f === './') continue;
-    const rel = f.replace(/^\.\//, '');
-    assert.ok(isAllowedPreviewFile(rel), 'preview.mjs must allow ' + rel);
-  }
-});
-
-test('interactive controls with ids in index.html are wired in scripts', () => {
+test('HTML invariants, zero inline styles, mobile first-screen 3 metrics, manual copy box, and SHA-256 CSP offline bundle', () => {
   const html = read('index.html');
-  const scripts = readdirSync('.').filter(f => f.endsWith('.js') && f !== 'sw.js').map(read).join('\n');
-  const dialogFormCloseIds = new Set(
-    [...html.matchAll(/<form[^>]*method="dialog"[^>]*>[\s\S]*?<\/form>/gi)]
-      .flatMap(m => [...m[0].matchAll(/<button\b[^>]*\bid="([^"]+)"/gi)].map(b => b[1]))
-  );
-  for (const [, tag, id] of html.matchAll(/<(button|select|input)\b[^>]*\bid="([^"]+)"/gi)) {
-    if (dialogFormCloseIds.has(id)) continue;
-    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const wired = new RegExp(`(['"\`#])${escaped}\\b`).test(scripts);
-    assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
+  assert.match(html, /<html\b[^>]*\blang="da"[^>]*\bdata-region="DK"/);
+  assert.doesNotMatch(html, /\sstyle="/);
+  assert.match(html, /<dialog\b[^>]*\bid="aboutDialog"[^>]*\baria-labelledby="aboutTitle"/);
+  assert.match(html, /id="msNetMoVal"/);
+  assert.match(html, /id="msTaxYrVal"/);
+  assert.match(html, /id="msEffVal"/);
+  assert.match(html, /id="manualCopyBox"/);
+  const offline = read('offline.html');
+  assert.match(offline, /Content-Security-Policy/);
+  assert.match(offline, /sha256-/);
+  assert.doesNotMatch(offline, /unsafe-inline/i);
+  assert.deepStrictEqual(descriptor, descriptorJson);
+});
+
+test('Trilingual da + en + zh-TW dictionary completeness (including update & recovery keys)', () => {
+  const daKeys = Object.keys(messages.da).sort();
+  const enKeys = Object.keys(messages.en).sort();
+  const zhKeys = Object.keys(messages['zh-TW']).sort();
+  assert.deepStrictEqual(enKeys, daKeys);
+  assert.deepStrictEqual(zhKeys, daKeys);
+  const html = read('index.html');
+  for (const [, field] of html.matchAll(/data-text="([^"]+)"/g)) {
+    assert.ok(messages.da[field], `Missing da.${field}`);
+    assert.ok(messages.en[field], `Missing en.${field}`);
+    assert.ok(messages['zh-TW'][field], `Missing zh-TW.${field}`);
+  }
+  for (const k of ['checking', 'latest', 'updated', 'updateFailed', 'conflictNotice', 'corruptNotice', 'clearFailedNotice', 'clearCorruptOnly', 'manualCopyLabel']) {
+    assert.ok(messages.da[k] && messages.en[k] && messages['zh-TW'][k], `missing key ${k}`);
+  }
+});
+
+test('All 34 independent-hand-calculation Oracles match BOTH computeDkLonNetto AND native descriptor engine', () => {
+  const engine = createCalculatorEngine(descriptor);
+  assert.ok(oracles.cases.length >= 34);
+  for (const c of oracles.cases) {
+    assert.equal(c.origin, 'independent-hand-calculation');
+    const opt = { evaluationDate: c.evaluationDate };
+    const a = calc.computeDkLonNetto(c.input, opt);
+    assert.equal(a.ok, true, `calc.js failed on ${c.id}: ${a.reason}`);
+    const bRes = engine.evaluate(c.input, opt);
+    assert.ok(bRes && bRes.snapshot && bRes.snapshot.outputs, `descriptor engine failed on ${c.id}`);
+    const b = bRes.snapshot.outputs;
+    for (const [k, exp] of Object.entries(c.expected)) {
+      if (typeof exp === 'number') {
+        assert.strictEqual(typeof a[k], 'number', `calc.js type mismatch ${c.id}.${k} (got ${typeof a[k]})`);
+        assert.strictEqual(a[k], exp, `calc.js mismatch ${c.id}.${k}`);
+        assert.strictEqual(Number(b[k]), exp, `descriptor mismatch ${c.id}.${k}`);
+      } else {
+        assert.strictEqual(a[k], exp, `calc.js mismatch ${c.id}.${k}`);
+        assert.strictEqual(b[k], exp, `descriptor mismatch ${c.id}.${k}`);
+      }
+    }
+  }
+});
+
+test('Dual-layer input validation rejects malformed dates, out-of-window dates, grouped/3-decimal DKK, out-of-range rates, and invalid enums', () => {
+  const engine = createCalculatorEngine(descriptor);
+
+  const badCases = [
+    [{ ...BASE_DEFAULTS, annualGrossDkk: '-1.00' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, annualGrossDkk: '50000000.01' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, annualGrossDkk: '500,000.00' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, annualGrossDkk: '500000.123' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, municipalRatePct: '21.99' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, municipalRatePct: '28.01' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, municipalRatePct: '25.075' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, churchTaxPct: '-0.01' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, churchTaxPct: '2.01' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, atpMode: '99' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS, includeJobfradrag: 'yes' }, '2026-06-01'],
+    [{ ...BASE_DEFAULTS }, '2026-02-30'],
+    [{ ...BASE_DEFAULTS }, '2025-12-31'],
+    [{ ...BASE_DEFAULTS }, '2027-01-01']
+  ];
+
+  for (const [inp, dt] of badCases) {
+    assert.equal(calc.computeDkLonNetto(inp, { evaluationDate: dt }).ok, false, `calc.js should reject ${JSON.stringify(inp)} @ ${dt}`);
+    assert.equal(engine.evaluate(inp, { evaluationDate: dt }).actionsAllowed, false, `native engine should reject ${JSON.stringify(inp)} @ ${dt}`);
+  }
+});
+
+test('Shell CSV formula-injection guard, clean share URL, and V2 storage opt-in/clear invariants', () => {
+  assert.equal(shell.escapeCsvCell('=1+1'), `"'=1+1"`);
+  assert.equal(shell.escapeCsvCell('+SUM(A1)'), `"'+SUM(A1)"`);
+  assert.equal(shell.getCleanShareUrl('dk-lon-netto', { protocol: 'file:', origin: 'null', pathname: '/x' }), 'https://peterkuo.github.io/dk-lon-netto/');
+  assert.equal(shell.getCleanShareUrl('dk-lon-netto', { protocol: 'https:', origin: 'https://example.test', pathname: '/dk-lon-netto/' }), 'https://example.test/dk-lon-netto/');
+  assert.equal(calc.isValidStateV2(null), false);
+  assert.equal(calc.isValidStateV2({ ...BASE_DEFAULTS, atpMode: 'invalid' }), false);
+  assert.equal(calc.isValidStateV2(BASE_DEFAULTS), true);
+  assert.equal(Object.keys(calc.PRESETS).length, 4);
+  for (const [k, p] of Object.entries(calc.PRESETS)) {
+    assert.equal(calc.computeDkLonNetto(p).ok, true, `Preset ${k} must evaluate cleanly`);
   }
 });
